@@ -32,6 +32,7 @@ docs.
 
 ## Invariants
 
+- Prepare again from the original when blurs, kind or field of view change.
 - Originals are private. A public page receives `toPublicTour(tour)` only.
 - The photos of a published tour are prepared again from the originals, with
   the blurs burnt in.
