@@ -5,6 +5,7 @@ import {
 	useEffect,
 	useRef,
 } from 'react';
+import { flingOf } from './fling';
 import type { Engine } from './use-engine';
 
 const TURN = 8;
@@ -24,7 +25,7 @@ export function useGestures(
 ) {
 	const { motion, request } = engine;
 	const pointers = useRef(new Map<number, { x: number; y: number }>());
-	const last = useRef({ dx: 0, dy: 0, spread: 0 });
+	const last = useRef({ dx: 0, dy: 0, spread: 0, at: 0 });
 
 	useEffect(() => {
 		const node = target.current;
@@ -45,8 +46,10 @@ export function useGestures(
 	};
 	const end = (event: PointerEvent) => {
 		if (!pointers.current.delete(event.pointerId)) return;
-		if (pointers.current.size === 0 && event.type === 'pointerup')
-			motion.release(last.current.dx, last.current.dy);
+		if (pointers.current.size === 0 && event.type === 'pointerup') {
+			const { dx, dy } = flingOf(last.current, event.timeStamp);
+			motion.release(dx, dy);
+		}
 		request();
 	};
 
@@ -58,7 +61,7 @@ export function useGestures(
 				x: event.clientX,
 				y: event.clientY,
 			});
-			last.current = { dx: 0, dy: 0, spread: spread() };
+			last.current = { dx: 0, dy: 0, spread: spread(), at: event.timeStamp };
 			motion.drag(0, 0);
 			onTouch();
 		},
@@ -71,9 +74,10 @@ export function useGestures(
 				const apart = spread();
 				if (apart > 0 && last.current.spread > 0)
 					motion.zoom(last.current.spread / apart);
-				last.current = { dx: 0, dy: 0, spread: apart };
+				last.current = { dx: 0, dy: 0, spread: apart, at: event.timeStamp };
 			} else {
-				last.current = { dx: at.x - before.x, dy: at.y - before.y, spread: 0 };
+				const [dx, dy] = [at.x - before.x, at.y - before.y];
+				last.current = { dx, dy, spread: 0, at: event.timeStamp };
 				motion.drag(last.current.dx, last.current.dy);
 			}
 			request();

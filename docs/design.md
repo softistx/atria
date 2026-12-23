@@ -39,7 +39,7 @@ interface Photo {
   centerPitch: number;     // the photo covers centerPitch ± vfov / 2; sphere: 0
   variants: PhotoVariant[];// smallest first
   placeholder?: string;    // a data URL shown while the first variant loads
-  blurKey?: string;        // blurKeyOf(blurs) burnt into these variants
+  blurKey?: string;        // blurKeyOf(blurs, photo) burnt into these variants
 }
 
 interface PlaceLink { id: string; to: string; at: Direction }
@@ -71,7 +71,9 @@ type PublicTour = /* Tour, firstPlaceId required, no `blurs` and no `blurKey` */
   throws an `AtriaError` that names the path (`places[2].links[0].to`).
 - **Links are `http:` or `https:` only**, and texts are plain text. A photo,
   plan or image URL is `http(s)` or a path starting with a single `/`; a
-  placeholder is a `data:image/` URL.
+  placeholder is a `data:image/` URL of a PNG, JPEG, WebP, GIF or AVIF (never
+  SVG) of at most 65,536 characters. A label holds at most 5,000 characters, an
+  id or a language 200, a URL 4,096, a `blurKey` 65,536.
 - `parseTour` copies the known fields only. An optional field is left out, never
   `null`. It refuses an id used twice (places among themselves; arrows, info
   points and blurs together within a place), a language twice in one list, a
@@ -124,10 +126,12 @@ each function that checks.
    view change, so a draft is publishable only once its files are in step.
 5. `toPublicTour(tour, { language, limits })` makes what the visitor's page
    receives, copying known fields only. It throws `photo-not-burnt` when a place
-   has blurs and its photo's `blurKey` is not the one of those blurs, so a clear
-   face cannot be published by mistake, `not-publishable` when `publishIssues`
-   has an error, and `invalid-tour` when the tour does not parse. `blurKeyOf`
-   ignores order and ids, and is `'none'` for no blur.
+   has blurs and its photo's `blurKey` is not `blurKeyOf(blurs, photo)`, or when
+   the key is the editor's mark of files to make again, so a clear face cannot
+   be published by mistake, `not-publishable` when `publishIssues` has an error,
+   and `invalid-tour` when the tour does not parse. `blurKeyOf` covers the blurs
+   and the photo's `kind`, `hfov`, `vfov` and `centerPitch`; it ignores the
+   order and ids of the blurs, and is `'none'` for no blur.
 
 The original and the draft's clear variants stay behind the app's
 authorization. Only burnt variants may be public.
@@ -147,8 +151,9 @@ authorization. Only burnt variants may be public.
 - A blur is a **pixelation** (the area, with a margin of 16 pixels, averaged to
   at most 8 × 8 cells), applied once on the largest variant, before the smaller
   ones and the placeholder are made. It cannot be undone from the file.
-- `blurKey` names the blurs only. A change of kind or field of view moves them
-  on the photo, so the app prepares the photo again then too.
+- `blurKey` names the blurs and the geometry they were burnt with: the same
+  areas land elsewhere under another kind or field of view, so a key made for
+  one geometry is refused for another.
 - An area on a sphere widens by `1 / cos(pitch)` and may cross the seam.
 - Photos are prepared one at a time in a process. The guide states the memory it
   needs.
@@ -166,6 +171,10 @@ authorization. Only burnt variants may be public.
 - No idle rotation. With `prefers-reduced-motion`, moves are immediate.
 - Without WebGL, or when it is lost for good, a gallery of the places with the
   same info points and links. A "list of places" is always one press away.
+  Following a link there makes that place the current one, so `place-seen` is
+  emitted once per change, as in the WebGL view.
+- A tour without a place renders nothing. The interface falls back to English
+  for a language it has no messages for.
 - `onEvent` emits `tour-opened`, `place-seen`, `info-opened`, `action-pressed`.
   Nothing else is recorded, and the package sets no cookie.
 - `action` is the app's own button ("Apply"), and `messages` its texts.
@@ -183,6 +192,11 @@ field per language, no native control.
 - A place's files are made again through `prepare(place)`, once the draft has
   rested. A change of kind or field of view is written as a `blurKey` that no
   set of blurs has, so the draft keeps the state across a reload.
+- A late answer of `upload`, `uploadPlan` or `prepare` is dropped when the
+  editor unmounted or was given another tour meanwhile. A removal is no longer
+  offered to undo once the app gives another tour.
+- The plan and information pictures are sent as chosen, metadata included: the
+  app re-encodes them before it publishes them.
 - The preview is `TourViewer` fed with `toPublicTour`, so it opens only on a
   draft that could be published; otherwise it lists what is missing.
 - Text fields are material's `LocalizedTextFields`, which need no form

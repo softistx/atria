@@ -35,7 +35,7 @@ export interface PreparedPhoto extends PhotoGeometry {
 	variants: PreparedVariant[];
 	/** A `data:image/png` URL. */
 	placeholder: string;
-	/** `blurKeyOf(blurs)`: store it on the photo. */
+	/** `blurKeyOf(blurs, geometry)` of these files: store it on the photo. */
 	blurKey: string;
 }
 
@@ -110,7 +110,7 @@ async function prepare(
 			...photo,
 			variants,
 			placeholder,
-			blurKey: blurKeyOf([...blurs]),
+			blurKey: blurKeyOf([...blurs], photo),
 		};
 	} catch (error) {
 		throw decodeError(error, limits);

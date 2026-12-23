@@ -31,15 +31,20 @@ const HINT_TIME = 6000;
 
 /**
  * A published tour, as a visitor walks it. Give it a height: it fills its
- * parent and is never lower than 24rem.
+ * parent and is never lower than 24rem. A tour without a place renders nothing.
  */
 export function TourViewer(props: TourViewerProps) {
+	if (props.tour.places.length === 0) return null;
+	return <Walk {...props} />;
+}
+
+function Walk(props: TourViewerProps) {
 	const {
 		tour,
 		action,
 		onClose,
 		embedded = true,
-		fallbackLanguage = 'fr',
+		fallbackLanguage = 'en',
 	} = props;
 	const language = useLanguage(props.language);
 	const text = resolveMessages(language, props.messages);
@@ -135,9 +140,9 @@ export function TourViewer(props: TourViewerProps) {
 			view.current?.focus({ preventScroll: true });
 	}, [place.id]);
 
-	const press = () => {
-		emit({ type: 'action-pressed', placeId: place.id });
-		action?.onPress({ placeId: place.id });
+	const press = (placeId: string) => {
+		emit({ type: 'action-pressed', placeId });
+		action?.onPress({ placeId });
 	};
 
 	const gallery = engine.webgl === 'none' || engine.webgl === 'lost';
@@ -171,7 +176,11 @@ export function TourViewer(props: TourViewerProps) {
 						</h2>
 					</div>
 					{action ? (
-						<Button className="atria-end" size="lg" onClick={press}>
+						<Button
+							className="atria-end"
+							size="lg"
+							onClick={() => press(place.id)}
+						>
 							<Icon name={action.icon ?? 'paper-plane'} aria-hidden />
 							{action.label}
 						</Button>
@@ -258,7 +267,8 @@ export function TourViewer(props: TourViewerProps) {
 						text={text}
 						language={language}
 						fallback={fallbackLanguage}
-						onSeen={(placeId) => emit({ type: 'place-seen', placeId })}
+						// The place followed is the one shown: `useEvents` tells of it.
+						onSeen={setAsked}
 						onInfo={openInfo}
 					/>
 				) : null}
@@ -270,7 +280,7 @@ export function TourViewer(props: TourViewerProps) {
 						language={language}
 						fallback={fallbackLanguage}
 						action={action}
-						onAction={press}
+						onAction={() => press(info?.placeId ?? place.id)}
 						onClose={closeInfo}
 					/>
 				) : null}

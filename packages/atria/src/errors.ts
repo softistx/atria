@@ -13,13 +13,16 @@ export type AtriaErrorCode =
 	| 'damaged-photo'
 	| 'photo-too-large'
 	| 'invalid-photo-options'
-	| 'canvas-missing';
+	| 'canvas-missing'
+	| 'busy';
 
 export interface AtriaErrorOptions {
 	/** Where in the value, as `places[2].links[0].to`. */
 	path?: string;
 	/** The blocking issues of a `not-publishable` error. */
 	issues?: readonly PublishIssue[];
+	/** What failed underneath; its text may name a path of the server. */
+	cause?: unknown;
 }
 
 /** Every error the package throws. Branch on `code`, never on the message. */
@@ -33,7 +36,10 @@ export class AtriaError extends Error {
 		message: string,
 		options: AtriaErrorOptions = {},
 	) {
-		super(message);
+		super(
+			message,
+			options.cause === undefined ? undefined : { cause: options.cause },
+		);
 		this.name = 'AtriaError';
 		this.code = code;
 		if (options.path !== undefined) this.path = options.path;

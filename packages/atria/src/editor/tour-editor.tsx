@@ -1,13 +1,14 @@
 import { EmptyState } from '@softistx/material/components';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { resolveLimits } from '../limits';
 import { toPublicTour } from '../publish/public-tour';
-import type { PublicTour, Tour } from '../types';
+import type { PublicTour } from '../types';
 import { useLanguage } from '../viewer/use-language';
 import { addItem } from './add-item';
 import { ChecksDialog } from './checks-dialog';
 import { EditorContext, type EditorContextValue } from './context';
 import { Header } from './header';
+import { rescueFocus } from './rescue-focus';
 import { editorIssues, type IssueTarget } from './issues';
 import { ItemPanel } from './item-panel';
 import {
@@ -29,7 +30,10 @@ import { Toolbar } from './toolbar';
 import type { TourEditorProps } from './types';
 import { UndoBar } from './undo-bar';
 import { useDraft } from './use-draft';
+import { useLinkDrafts } from './use-link-drafts';
+import { usePlanUpload } from './use-plan-upload';
 import { usePreparation } from './use-preparation';
+import { useUndo } from './use-undo';
 import { useUploads } from './use-uploads';
 
 const TEXT_LANGUAGES = ['fr', 'en'];
@@ -39,23 +43,27 @@ type Open =
 	| { kind: 'preview'; tour: PublicTour }
 	| null;
 
-interface Undo {
-	message: string;
-	run: (tour: Tour) => Tour;
-}
-
 /** Makes and changes a virtual tour: its photos, arrows, infos and blurs. */
 export function TourEditor(props: TourEditorProps) {
 	const { value, published } = props;
 	const language = useLanguage(props.language);
 	const text = resolveEditorMessages(language, props.messages);
 	const limits = resolveLimits(props.limits);
-	const { latest, change } = useDraft(value, props.onChange);
+	const { latest, change, mark } = useDraft(value, props.onChange);
 	const [placeId, setPlaceId] = useState<string>();
 	const [selection, setSelection] = useState<Selection | null>(null);
 	const [open, setOpen] = useState<Open>(null);
-	const [undo, setUndo] = useState<Undo | null>(null);
+	const [undo, offerUndo, dropUndo] = useUndo(mark);
 	const stage = useRef<StageHandle>(null);
+	const root = useRef<HTMLElement>(null);
+	const linkDrafts = useLinkDrafts();
+	const plan = usePlanUpload({ upload: props.uploadPlan, change, mark });
+	useEffect(() => {
+		if (!undo) return;
+		// After the menus have given the focus back.
+		const timer = setTimeout(() => rescueFocus(root.current, undo.focus));
+		return () => clearTimeout(timer);
+	}, [undo]);
 
 	const select = (id: string) => {
 		setPlaceId(id);
@@ -64,6 +72,7 @@ export function TourEditor(props: TourEditorProps) {
 	const uploads = useUploads({
 		latest,
 		change,
+		mark,
 		upload: props.upload,
 		limits,
 		language,
@@ -76,6 +85,7 @@ export function TourEditor(props: TourEditorProps) {
 		tour: value,
 		latest,
 		change,
+		mark,
 		prepare: props.prepare,
 	});
 	const context: EditorContextValue = {
@@ -85,7 +95,8 @@ export function TourEditor(props: TourEditorProps) {
 		limits,
 		latest,
 		change,
-		offerUndo: (message, run) => setUndo({ message, run }),
+		offerUndo: (message, run) => offerUndo({ message, run }),
+		linkDrafts,
 	};
 	const place =
 		value.places.find((other) => other.id === placeId) ?? value.places[0];
@@ -93,7 +104,8 @@ export function TourEditor(props: TourEditorProps) {
 		text,
 		language,
 		limits,
-		sending: uploads.sending,
+		sending: uploads.sending || plan.busy,
+		links: linkDrafts.typed,
 	});
 
 	const add = (kind: ItemKind) => {
@@ -109,9 +121,10 @@ export function TourEditor(props: TourEditorProps) {
 		const before = latest.current;
 		change((draft) => removeItem(draft, place.id, at));
 		setSelection(null);
-		setUndo({
+		offerUndo({
 			message: text.itemRemoved,
 			run: (draft) => restoreItem(draft, place.id, at, before),
+			focus: '.atria-ed-view[tabindex="0"]',
 		});
 	};
 	const fix = ({ placeId: id, selection: at }: IssueTarget) => {
@@ -133,6 +146,7 @@ export function TourEditor(props: TourEditorProps) {
 	return (
 		<EditorContext value={context}>
 			<section
+				ref={root}
 				className={['atria-editor', props.className].filter(Boolean).join(' ')}
 				aria-label={text.editor}
 				lang={language}
@@ -200,7 +214,7 @@ export function TourEditor(props: TourEditorProps) {
 										tour={value}
 										place={place}
 										stage={stage}
-										upload={props.uploadPlan}
+										upload={plan}
 									/>
 								</>
 							)}
@@ -229,9 +243,9 @@ export function TourEditor(props: TourEditorProps) {
 						message={undo.message}
 						onUndo={() => {
 							change(undo.run);
-							setUndo(null);
+							dropUndo();
 						}}
-						onDismiss={() => setUndo(null)}
+						onDismiss={dropUndo}
 					/>
 				) : null}
 				{open?.kind === 'checks' ? (

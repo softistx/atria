@@ -9,6 +9,7 @@ import { failureOf, queueFiles, type Upload } from './uploads-queue';
 export interface UploadsOptions {
 	latest: { readonly current: Tour };
 	change: (edit: (tour: Tour) => Tour) => void;
+	mark: () => () => boolean;
 	upload: (file: File) => Promise<Photo>;
 	limits: Limits;
 	language: string;
@@ -21,6 +22,8 @@ export function useUploads(options: UploadsOptions) {
 	const held = useRef(options);
 	held.current = options;
 	const running = useRef<string | null>(null);
+	/** For which tour each file was chosen. */
+	const chosen = useRef(new Map<string, () => boolean>());
 	const next = queue.find((entry) => !entry.failure);
 
 	useEffect(() => {
@@ -31,9 +34,15 @@ export function useUploads(options: UploadsOptions) {
 			running.current = null;
 			setQueue(edit);
 		};
+		const here = chosen.current.get(id) ?? held.current.mark();
+		chosen.current.set(id, here);
+		const drop = () =>
+			settle((all) => all.filter((entry) => entry.id !== id));
+		if (!here()) return drop();
 		held.current
 			.upload(file)
 			.then((photo) => {
+				if (!here()) return drop();
 				const { change, language, limits, onAdded } = held.current;
 				const place = newPlace(file.name, photo, language);
 				change((tour) => addPlace(tour, place, { limits }));
@@ -41,7 +50,9 @@ export function useUploads(options: UploadsOptions) {
 				onAdded(place.id);
 			})
 			.catch((error: unknown) => {
-				const full = (error as { code?: unknown }).code === 'limit-reached';
+				if (!here()) return drop();
+				const code = (error as { code?: unknown } | null | undefined)?.code;
+				const full = code === 'limit-reached';
 				const failure = full ? 'too-many-places' : failureOf(error);
 				settle((all) =>
 					all.map((entry) => (entry.id === id ? { ...entry, failure } : entry)),
@@ -50,13 +61,18 @@ export function useUploads(options: UploadsOptions) {
 	}, [next]);
 
 	const add = useCallback((files: File[]) => {
-		const { latest, limits } = held.current;
+		const { latest, limits, mark } = held.current;
+		const here = mark();
 		setQueue((all) => {
 			const waiting = all.filter((entry) => !entry.failure).length;
 			const taken = latest.current.places.length + waiting;
 			return [
 				...all,
-				...queueFiles(files, taken, limits, () => newId('upload')),
+				...queueFiles(files, taken, limits, () => {
+					const id = newId('upload');
+					chosen.current.set(id, here);
+					return id;
+				}),
 			];
 		});
 	}, []);

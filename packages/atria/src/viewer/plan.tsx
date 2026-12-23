@@ -24,6 +24,9 @@ export interface PlanProps {
 	ref: Ref<PlanHandle>;
 }
 
+/** The cone's turn on the plan, whose top is at the yaw `north` in the photo. */
+export const coneTurn = (yaw: number, north = 0): number => yaw - north;
+
 /** The floor plan: a dot a place, and where the visitor looks. */
 export function Plan(props: PlanProps) {
 	const { plan, places, current, language, fallback } = props;
@@ -34,7 +37,7 @@ export function Plan(props: PlanProps) {
 			heading(yaw) {
 				cone.current?.setAttribute(
 					'transform',
-					`rotate(${yaw + (current.north ?? 0)})`,
+					`rotate(${coneTurn(yaw, current.north)})`,
 				);
 			},
 		}),

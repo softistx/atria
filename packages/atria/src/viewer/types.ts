@@ -28,7 +28,7 @@ export interface TourViewerProps {
 	 * interface. Defaults to material's `I18nProvider`, else `en`.
 	 */
 	language?: string;
-	/** The language a tour text falls back to when `language` lacks it. `fr` by default. */
+	/** The language a tour text falls back to when `language` lacks it. `en` by default. */
 	fallbackLanguage?: string;
 	messages?: Partial<ViewerMessages>;
 	action?: TourViewerAction;

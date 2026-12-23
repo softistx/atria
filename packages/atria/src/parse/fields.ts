@@ -45,13 +45,26 @@ export function unique<T>(
 	});
 }
 
+/** The most characters of a label, and of an id or a language. */
+const LONGEST_TEXT = 5000;
+const LONGEST_NAME = 200;
+/** A blur key holds every blur of a place, so an app's limit can make it long. */
+const LONGEST_BLUR_KEY = 65_536;
+
 export const text: Reader<string> = (value, path) =>
-	typeof value === 'string' ? value : refuse(path, 'a string');
+	typeof value === 'string' && value.length <= LONGEST_TEXT
+		? value
+		: refuse(path, `a string of at most ${LONGEST_TEXT} characters`);
+
+export const blurKeyText: Reader<string> = (value, path) =>
+	typeof value === 'string' && value.length <= LONGEST_BLUR_KEY
+		? value
+		: refuse(path, `a string of at most ${LONGEST_BLUR_KEY} characters`);
 
 export const name: Reader<string> = (value, path) =>
-	typeof value === 'string' && value !== ''
+	typeof value === 'string' && value !== '' && value.length <= LONGEST_NAME
 		? value
-		: refuse(path, 'a non-empty string');
+		: refuse(path, `a non-empty string of at most ${LONGEST_NAME} characters`);
 
 export function between(min: number, max: number): Reader<number> {
 	return (value, path) =>

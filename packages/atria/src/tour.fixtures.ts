@@ -43,7 +43,7 @@ export function tour(): Tour {
 		places: [
 			place('hall', {
 				blurs,
-				photo: { ...sphere(), blurKey: blurKeyOf(blurs) },
+				photo: { ...sphere(), blurKey: blurKeyOf(blurs, sphere()) },
 				links: [link('l1', 'yard')],
 			}),
 			place('yard', { links: [link('l2', 'hall')] }),

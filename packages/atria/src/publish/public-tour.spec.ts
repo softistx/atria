@@ -37,6 +37,24 @@ describe('toPublicTour', () => {
 		expect(codeOf(moved)).toBe('photo-not-burnt');
 	});
 
+	test('refuses a photo burnt with another geometry', () => {
+		const changes = [
+			{ kind: 'panorama', hfov: 200, vfov: 50 },
+			{ kind: 'flat', hfov: 90, vfov: 60 },
+		] as const;
+		for (const change of changes) {
+			const draft = tour();
+			Object.assign(draft.places[0]?.photo as object, change);
+			expect(codeOf(draft)).toBe('photo-not-burnt');
+		}
+	});
+
+	test('refuses a stale photo, without any blur too', () => {
+		const draft = tour();
+		Object.assign(draft.places[1]?.photo as object, { blurKey: 'stale' });
+		expect(codeOf(draft)).toBe('photo-not-burnt');
+	});
+
 	test('refuses a tour with errors and gives them', () => {
 		const draft = tour();
 		delete draft.firstPlaceId;

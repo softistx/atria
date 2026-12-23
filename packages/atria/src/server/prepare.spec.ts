@@ -150,7 +150,7 @@ describe('preparePhoto', () => {
 		]);
 		expect(photo).toMatchObject(SPHERE);
 		expect(photo.placeholder).toStartWith('data:image/png;base64,');
-		expect(photo.blurKey).toBe('v1:0,0,20,20');
+		expect(photo.blurKey).toBe('v2:sphere,360,180,0|0,0,20,20');
 		expect((await preparePhoto(bytes, { widths: [400] })).blurKey).toBe('none');
 	});
 

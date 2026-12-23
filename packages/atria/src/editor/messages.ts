@@ -113,6 +113,7 @@ export interface EditorMessages {
 	issueUnreachable: string;
 	issueDeadEnd: string;
 	issueUnprepared: string;
+	issueBadLink: string;
 	issueUploading: string;
 	issueInvalid: string;
 	publishTitle: string;
@@ -251,6 +252,7 @@ const english: EditorMessages = {
 	issueUnreachable: '{name}: no arrow leads here.',
 	issueDeadEnd: '{name}: no arrow leaves it.',
 	issueUnprepared: '{name}: the photo is not ready yet.',
+	issueBadLink: 'A link typed in “{name}” is not an address: correct or empty it.',
 	issueUploading: 'Photos are still being sent.',
 	issueInvalid: 'The tour holds a value that is refused: {name}',
 	publishTitle: 'Publish the tour',
@@ -391,6 +393,8 @@ const french: EditorMessages = {
 	issueUnreachable: '{name} : aucune flèche n’y mène.',
 	issueDeadEnd: '{name} : aucune flèche n’en part.',
 	issueUnprepared: '{name} : la photo n’est pas encore prête.',
+	issueBadLink:
+		'Un lien saisi dans « {name} » n’est pas une adresse : corrigez-le ou videz-le.',
 	issueUploading: 'Des photos sont encore en cours d’envoi.',
 	issueInvalid: 'La visite contient une valeur refusée : {name}',
 	publishTitle: 'Publier la visite',
@@ -420,6 +424,6 @@ export function resolveEditorMessages(
 	language: string,
 	overrides?: Partial<EditorMessages>,
 ): EditorMessages {
-	const base = language.startsWith('fr') ? french : english;
+	const base = language.toLowerCase().startsWith('fr') ? french : english;
 	return { ...base, ...overrides };
 }

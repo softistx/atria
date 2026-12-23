@@ -150,6 +150,23 @@ async function failures(browser: Browser, base: string, check: Check) {
 		(await none.page.locator('.atria-gallery figure').count()) === 6,
 		'without WebGL the gallery lists the places',
 	);
+	const onward = none.page
+		.locator('.atria-gallery figure')
+		.first()
+		.getByRole('button', { name: 'Aller à : Cour d’honneur' });
+	await onward.click();
+	await onward.click();
+	await none.page.getByRole('button', { name: 'Candidater' }).click();
+	const told = ((await events(none.page)) ?? '').split(' ');
+	check(
+		(await title(none.page)) === 'Cour d’honneur' &&
+			told.filter((event) => event === 'place-seen:cour').length === 1,
+		'in the gallery the place followed is shown, and told once',
+	);
+	check(
+		told.includes('action-pressed:cour'),
+		'in the gallery the action reports the place shown',
+	);
 	await none.close();
 
 	const lost = await open(browser, base, 'sphere');

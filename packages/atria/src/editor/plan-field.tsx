@@ -1,15 +1,16 @@
 import { Button, Icon, Spinner } from '@softistx/material/components';
 import { FileInputButton } from '@softistx/material/files/drop';
-import { type PointerEvent, type RefObject, useId, useState } from 'react';
+import { type PointerEvent, type RefObject, useId } from 'react';
 import { clamp } from '../geometry/angles';
 import { labelOf } from '../labels';
-import type { Place, Plan, Tour } from '../types';
+import type { Place, Tour } from '../types';
 import { fill } from '../viewer/messages';
 import { useEditor } from './context';
 import { removePlan, restorePlan, updatePlace } from './items';
 import { Nudge } from './nudge';
 import { PHOTO_TYPES } from './photo-types';
 import type { StageHandle } from './stage';
+import type { PlanUpload } from './use-plan-upload';
 
 /** A share of the plan one press moves a dot. */
 const PLAN_STEP = 0.02;
@@ -25,31 +26,20 @@ export interface PlanFieldProps {
 	tour: Tour;
 	place: Place;
 	stage: RefObject<StageHandle | null>;
-	upload: ((file: File) => Promise<Plan>) | undefined;
+	upload: PlanUpload;
 }
 
 /** The floor plan, the place's dot on it and which way the map's top is. */
 export function PlanField({ tour, place, stage, upload }: PlanFieldProps) {
 	const { text, language, change, latest, offerUndo } = useEditor();
 	const id = useId();
-	const [busy, setBusy] = useState(false);
-	const [failed, setFailed] = useState(false);
+	const { busy, failed } = upload;
 	const { plan } = tour;
-	if (!plan && !upload) return null;
+	if (!plan && !upload.add) return null;
 	const name = labelOf(place.names, language, language) || text.unnamed;
 
-	const add = async ([file]: File[]) => {
-		if (!file || !upload) return;
-		setBusy(true);
-		setFailed(false);
-		try {
-			const next = await upload(file);
-			change((draft) => ({ ...draft, plan: next }));
-		} catch {
-			setFailed(true);
-		} finally {
-			setBusy(false);
-		}
+	const add = ([file]: File[]) => {
+		if (file) void upload.add?.(file);
 	};
 	const put = (position: Point) =>
 		change((draft) =>
