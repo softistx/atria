@@ -44,7 +44,7 @@ const upload = async (file: File): Promise<Photo> => {
 
 const prepare = async (place: Place): Promise<Photo> => {
 	await wait();
-	return { ...place.photo, blurKey: blurKeyOf(place.blurs) };
+	return { ...place.photo, blurKey: blurKeyOf(place.blurs, place.photo) };
 };
 
 /** A full-page editor over a draft the story holds, as an app would. */

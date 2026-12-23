@@ -47,6 +47,8 @@ export interface IssuesOptions {
 	language: string;
 	limits: Limits;
 	sending: boolean;
+	/** By info point id, the addresses typed and not held by the draft. */
+	links?: ReadonlyMap<string, string>;
 }
 
 /** What `parseTour` refuses, such as a photo URL the app answered wrongly. */
@@ -63,7 +65,7 @@ function refusalOf(tour: Tour): string | undefined {
 /** The draft's issues, the editor's own pending work included; errors first. */
 export function editorIssues(
 	tour: Tour,
-	{ text, language, limits, sending }: IssuesOptions,
+	{ text, language, limits, sending, links }: IssuesOptions,
 ): EditorIssue[] {
 	const nameOf = (placeId: string | undefined): string => {
 		const place = tour.places.find((other) => other.id === placeId);
@@ -102,6 +104,20 @@ export function editorIssues(
 			message: fill(text.issueUnprepared, nameOf(place.id)),
 			target: { placeId: place.id },
 		});
+	}
+	for (const place of tour.places) {
+		for (const info of place.infos) {
+			if (!links?.has(info.id)) continue;
+			found.push({
+				key: `bad-link-${info.id}`,
+				severity: 'error',
+				message: fill(text.issueBadLink, nameOf(place.id)),
+				target: {
+					placeId: place.id,
+					selection: { kind: 'info', id: info.id },
+				},
+			});
+		}
 	}
 	const refused = found.some((issue) => issue.severity === 'error')
 		? undefined

@@ -42,6 +42,8 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
 		shown = null;
 	};
 
+	let drawn = '';
+
 	return {
 		maxTextureSize: renderer.capabilities.maxTextureSize,
 		show(photo, image) {
@@ -72,8 +74,14 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
 		},
 		clear,
 		render(view, size) {
-			renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-			renderer.setSize(size.width, size.height, false);
+			const ratio = Math.min(window.devicePixelRatio, 2);
+			// Resizing the drawing buffer is costly: only when it changes.
+			const wanted = `${ratio}:${size.width}x${size.height}`;
+			if (wanted !== drawn) {
+				drawn = wanted;
+				renderer.setPixelRatio(ratio);
+				renderer.setSize(size.width, size.height, false);
+			}
 			camera.fov = view.vfov;
 			camera.aspect = size.width / size.height;
 			camera.rotation.set(toRadians(view.pitch), -toRadians(view.yaw), 0);

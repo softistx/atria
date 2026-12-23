@@ -34,6 +34,25 @@ describe('editorIssues', () => {
 		expect(found.map(({ key }) => key)).toContain('uploading');
 	});
 
+	test('blocks on an address typed and not held', () => {
+		const tour = {
+			...draft,
+			places: draft.places.map((one) =>
+				one.id === 'hall'
+					? {
+							...one,
+							infos: [{ id: 'i', at: { yaw: 0, pitch: 0 }, titles: [] }],
+						}
+					: one,
+			),
+		};
+		const found = editorIssues(tour, {
+			...options,
+			links: new Map([['i', 'example']]),
+		});
+		expect(found.map(({ key }) => key)).toContain('bad-link-i');
+	});
+
 	test('points at the info point to title', () => {
 		const tour = {
 			...draft,

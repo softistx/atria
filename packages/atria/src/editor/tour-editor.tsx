@@ -1,5 +1,5 @@
 import { EmptyState } from '@softistx/material/components';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { resolveLimits } from '../limits';
 import { toPublicTour } from '../publish/public-tour';
 import type { PublicTour, Tour } from '../types';
@@ -8,6 +8,7 @@ import { addItem } from './add-item';
 import { ChecksDialog } from './checks-dialog';
 import { EditorContext, type EditorContextValue } from './context';
 import { Header } from './header';
+import { rescueFocus } from './rescue-focus';
 import { editorIssues, type IssueTarget } from './issues';
 import { ItemPanel } from './item-panel';
 import {
@@ -29,6 +30,8 @@ import { Toolbar } from './toolbar';
 import type { TourEditorProps } from './types';
 import { UndoBar } from './undo-bar';
 import { useDraft } from './use-draft';
+import { useLinkDrafts } from './use-link-drafts';
+import { usePlanUpload } from './use-plan-upload';
 import { usePreparation } from './use-preparation';
 import { useUploads } from './use-uploads';
 
@@ -42,6 +45,8 @@ type Open =
 interface Undo {
 	message: string;
 	run: (tour: Tour) => Tour;
+	/** What takes the focus when what was removed held it. */
+	focus?: string;
 }
 
 /** Makes and changes a virtual tour: its photos, arrows, infos and blurs. */
@@ -50,12 +55,21 @@ export function TourEditor(props: TourEditorProps) {
 	const language = useLanguage(props.language);
 	const text = resolveEditorMessages(language, props.messages);
 	const limits = resolveLimits(props.limits);
-	const { latest, change } = useDraft(value, props.onChange);
+	const { latest, change, mark } = useDraft(value, props.onChange);
 	const [placeId, setPlaceId] = useState<string>();
 	const [selection, setSelection] = useState<Selection | null>(null);
 	const [open, setOpen] = useState<Open>(null);
 	const [undo, setUndo] = useState<Undo | null>(null);
 	const stage = useRef<StageHandle>(null);
+	const root = useRef<HTMLElement>(null);
+	const linkDrafts = useLinkDrafts();
+	const plan = usePlanUpload({ upload: props.uploadPlan, change, mark });
+	useEffect(() => {
+		if (!undo) return;
+		// After the menus have given the focus back.
+		const timer = setTimeout(() => rescueFocus(root.current, undo.focus));
+		return () => clearTimeout(timer);
+	}, [undo]);
 
 	const select = (id: string) => {
 		setPlaceId(id);
@@ -64,6 +78,7 @@ export function TourEditor(props: TourEditorProps) {
 	const uploads = useUploads({
 		latest,
 		change,
+		mark,
 		upload: props.upload,
 		limits,
 		language,
@@ -76,6 +91,7 @@ export function TourEditor(props: TourEditorProps) {
 		tour: value,
 		latest,
 		change,
+		mark,
 		prepare: props.prepare,
 	});
 	const context: EditorContextValue = {
@@ -86,6 +102,7 @@ export function TourEditor(props: TourEditorProps) {
 		latest,
 		change,
 		offerUndo: (message, run) => setUndo({ message, run }),
+		linkDrafts,
 	};
 	const place =
 		value.places.find((other) => other.id === placeId) ?? value.places[0];
@@ -93,7 +110,8 @@ export function TourEditor(props: TourEditorProps) {
 		text,
 		language,
 		limits,
-		sending: uploads.sending,
+		sending: uploads.sending || plan.busy,
+		links: linkDrafts.typed,
 	});
 
 	const add = (kind: ItemKind) => {
@@ -112,6 +130,7 @@ export function TourEditor(props: TourEditorProps) {
 		setUndo({
 			message: text.itemRemoved,
 			run: (draft) => restoreItem(draft, place.id, at, before),
+			focus: '.atria-ed-view[tabindex="0"]',
 		});
 	};
 	const fix = ({ placeId: id, selection: at }: IssueTarget) => {
@@ -133,6 +152,7 @@ export function TourEditor(props: TourEditorProps) {
 	return (
 		<EditorContext value={context}>
 			<section
+				ref={root}
 				className={['atria-editor', props.className].filter(Boolean).join(' ')}
 				aria-label={text.editor}
 				lang={language}
@@ -200,7 +220,7 @@ export function TourEditor(props: TourEditorProps) {
 										tour={value}
 										place={place}
 										stage={stage}
-										upload={props.uploadPlan}
+										upload={plan}
 									/>
 								</>
 							)}

@@ -11,4 +11,22 @@ describe('TourViewer on a server', () => {
 		expect(html).toContain('Hall');
 		expect(html).not.toContain('<canvas');
 	});
+
+	test('renders nothing for a tour without a place', () => {
+		const empty = { ...tour, places: [] };
+		expect(renderToString(<TourViewer tour={empty} />)).toBe('');
+	});
+
+	test('falls back to English', () => {
+		const [hall] = tour.places;
+		if (!hall) throw new Error('no place');
+		const names = [
+			{ language: 'fr', label: 'Entrée' },
+			{ language: 'en', label: 'Lobby' },
+		];
+		const html = renderToString(
+			<TourViewer tour={{ ...tour, places: [{ ...hall, names }] }} language="de" />,
+		);
+		expect(html).toContain('Lobby');
+	});
 });

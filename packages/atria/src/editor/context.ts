@@ -3,6 +3,8 @@ import type { Limits } from '../limits';
 import type { Tour } from '../types';
 import type { EditorMessages } from './messages';
 
+import type { LinkDrafts } from './use-link-drafts';
+
 export interface EditorContextValue {
 	text: EditorMessages;
 	language: string;
@@ -12,6 +14,7 @@ export interface EditorContextValue {
 	latest: { readonly current: Tour };
 	change: (edit: (tour: Tour) => Tour) => void;
 	/** Offers to undo a removal. */
+	linkDrafts: LinkDrafts;
 	offerUndo: (message: string, undo: (tour: Tour) => Tour) => void;
 }
 

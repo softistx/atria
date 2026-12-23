@@ -3,8 +3,8 @@
  * `bun run plugins:index`: writes the plugin's package index,
  * `plugins/atria/skills/use-atria/references/packages.md`, from each
  * `packages/*\/package.json` and `packages/*\/docs/` tree, so it never goes
- * stale. `scripts/plugin-manifests.spec.ts` fails when the committed file
- * differs from what `buildIndex()` answers now.
+ * stale. CI runs
+ * `bun run plugins:index` and fails when the committed file then differs.
  */
 
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';

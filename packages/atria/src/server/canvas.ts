@@ -12,10 +12,10 @@ export async function loadCanvas(
 	try {
 		return await load();
 	} catch (error) {
-		const reason = error instanceof Error ? error.message : String(error);
 		throw new AtriaError(
 			'canvas-missing',
-			`Canvas missing: install it with \`bun add @napi-rs/canvas\` to burn blurs in (${reason.split('\n')[0]})`,
+			'Canvas missing: install it with `bun add @napi-rs/canvas` to burn blurs in',
+			{ cause: error },
 		);
 	}
 }
