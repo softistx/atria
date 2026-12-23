@@ -1,0 +1,109 @@
+{
+	"name": "@softistx/atria",
+	"version": "0.0.0",
+	"description": "360° virtual tours for React: a viewer, an editor and the server-side photo preparation that burns the blurs in",
+	"license": "MIT",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"docs",
+		"README.md",
+		"package.json",
+		"LICENSE",
+		"THIRD-PARTY-NOTICES.md"
+	],
+	"sideEffects": [
+		"**/*.css"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"default": "./dist/index.js"
+		},
+		"./server": {
+			"types": "./dist/server/index.d.ts",
+			"import": "./dist/server/index.js",
+			"default": "./dist/server/index.js"
+		},
+		"./viewer": {
+			"types": "./dist/viewer/index.d.ts",
+			"import": "./dist/viewer/index.js",
+			"default": "./dist/viewer/index.js"
+		},
+		"./editor": {
+			"types": "./dist/editor/index.d.ts",
+			"import": "./dist/editor/index.js",
+			"default": "./dist/editor/index.js"
+		},
+		"./styles.css": "./dist/styles.css",
+		"./package.json": "./package.json"
+	},
+	"keywords": [
+		"virtual-tour",
+		"panorama",
+		"360",
+		"equirectangular",
+		"react",
+		"typescript"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/softistx/atria.git",
+		"directory": "packages/atria"
+	},
+	"publishConfig": {
+		"registry": "https://registry.npmjs.org/",
+		"access": "public"
+	},
+	"scripts": {
+		"build": "bun run ../../build.ts && cp src/styles.css dist/styles.css",
+		"test": "bun test src --pass-with-no-tests",
+		"typecheck": "bun check",
+		"typecheck:tsc": "tsc --noEmit"
+	},
+	"nxgt": {
+		"entrypoints": [
+			"src/index.ts",
+			"src/server/index.ts",
+			"src/viewer/index.ts",
+			"src/editor/index.ts"
+		],
+		"bundle": [
+			"three"
+		]
+	},
+	"devDependencies": {
+		"@napi-rs/canvas": "^1.2.1",
+		"@softistx/material": "^5.5.0",
+		"@types/react": "^19.3.4",
+		"@types/react-dom": "^19.3.0",
+		"@types/three": "^0.188.0",
+		"react": "^19.3.0",
+		"react-dom": "^19.3.0",
+		"three": "^0.188.0"
+	},
+	"peerDependencies": {
+		"@napi-rs/canvas": "^1.1.0",
+		"@softistx/material": ">=5.5.0",
+		"react": "^19.3.0",
+		"react-dom": "^19.3.0",
+		"typescript": "^6.0.3 || ^7.0.0"
+	},
+	"peerDependenciesMeta": {
+		"@napi-rs/canvas": {
+			"optional": true
+		},
+		"@softistx/material": {
+			"optional": true
+		},
+		"react": {
+			"optional": true
+		},
+		"react-dom": {
+			"optional": true
+		}
+	}
+}

@@ -1,0 +1,8 @@
+{
+	"name": "atria",
+	"displayName": "atria",
+	"description": "For applications that use @softistx/atria: a skill that wires the viewer, the editor and the photo preparation and points at the README and docs the package ships. An agent upgrades an app between two versions from the CHANGELOG.",
+	"author": {
+		"name": "softistx"
+	}
+}
