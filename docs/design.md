@@ -36,7 +36,7 @@ interface Photo {
   kind: PhotoKind;
   hfov: number;            // sphere: 360
   vfov: number;            // sphere: 180
-  centerPitch: number;     // where the horizon sits; sphere: 0
+  centerPitch: number;     // the photo covers centerPitch ± vfov / 2; sphere: 0
   variants: PhotoVariant[];// smallest first
   placeholder?: string;    // a data URL shown while the first variant loads
   blurKey?: string;        // blurKeyOf(blurs) burnt into these variants
@@ -69,12 +69,42 @@ type PublicTour = /* Tour, firstPlaceId required, no `blurs` and no `blurKey` */
   back to the default language, then to the first label.
 - **Unknown data is parsed, not trusted**: `parseTour(value)` returns a `Tour` or
   throws an `AtriaError` that names the path (`places[2].links[0].to`).
-- **Links are `http:` or `https:` only**, and texts are plain text.
+- **Links are `http:` or `https:` only**, and texts are plain text. A photo,
+  plan or image URL is `http(s)` or a path starting with a single `/`; a
+  placeholder is a `data:image/` URL.
+- `parseTour` copies the known fields only. An optional field is left out, never
+  `null`. It refuses an id used twice (places among themselves; arrows, info
+  points and blurs together within a place), a language twice in one list, a
+  photo with no variant or variants not smallest first, a sphere that is not
+  360 × 180 at 0, a flat `hfov` of 180 or more, a panorama or flat field
+  reaching a pitch of ±90, and a blur size over 170°. An arrow to a missing
+  place parses: it is a publish issue.
+
+## Geometry
+
+The viewer, the editor and the burn use the same functions.
+
+| Kind | Projection | `u` follows | `v` follows |
+| --- | --- | --- | --- |
+| `sphere` | equirectangular | yaw | pitch |
+| `panorama` | cylindrical | yaw | `tan(pitch)` |
+| `flat` | rectilinear | `tan(yaw)` | `tan(pitch) / cos(yaw)` |
+
+- `directionToPhoto(photo, direction)` gives `{ u, v }` (0 to 1, `v` down) or
+  `null` off the photo; `photoToDirection` is its inverse.
+- A blur draws the rectangle facing the viewer, `width` × `height` degrees,
+  centred on `at`. `blurRects(photo, blur, widthPx, heightPx)` gives whole-pixel
+  rectangles covering at least that: rounded outwards, clamped to the photo,
+  widened by `1 / cos(pitch)` on a sphere or panorama, the whole width over a
+  pole, two at the seam, none off the photo.
+- `viewLimits(photo, { vfov, aspect })` gives the field of view and the yaw and
+  pitch ranges that keep a view inside the photo.
 
 ## Limits
 
-`DEFAULT_LIMITS`: 30 places, 30 MB per photo, 40 info points and 12 arrows per
-place, 20 blurs per place. An app passes its own to each function that checks.
+`DEFAULT_LIMITS`: 30 places, 30 MB and 100 million pixels per photo, 40 info
+points and 12 arrows per place, 20 blurs per place. An app passes its own to
+each function that checks.
 
 ## Publishing
 
@@ -82,16 +112,20 @@ place, 20 blurs per place. An app passes its own to each function that checks.
    them pixelated.
 2. `publishIssues(tour, { language, limits })` lists what is wrong, each with a
    `code`, a `severity` (`error` blocks, `warning` does not), and the place and
-   item ids. Errors: no place, no first place, an unnamed place, an info point
-   without a title, an arrow to a missing place, a limit passed. Warnings: a
-   place no arrow leads to, a place without an arrow out.
+   item ids. Without `language`, a text in any language counts. Errors: no place, no first place, an unnamed place, an info point
+   without a title, an arrow to a missing place, a limit passed. Warnings, for
+   a tour of two places or more: a place no arrow leads to (the first place
+   aside), a place without an arrow out.
 3. The person confirms that faces and number plates are hidden. The editor
    calls `onPublish` only after that.
 4. The server prepares each photo again from the **private original** with the
    place's blurs burnt in, and stores the result under a new key.
-5. `toPublicTour(tour)` makes what the visitor's page receives. It throws
-   `photo-not-burnt` when a place has blurs and its photo's `blurKey` is not
-   the one of those blurs, so a clear face cannot be published by mistake.
+5. `toPublicTour(tour, { language, limits })` makes what the visitor's page
+   receives, copying known fields only. It throws `photo-not-burnt` when a place
+   has blurs and its photo's `blurKey` is not the one of those blurs, so a clear
+   face cannot be published by mistake, `not-publishable` when `publishIssues`
+   has an error, and `invalid-tour` when the tour does not parse. `blurKeyOf`
+   ignores order and ids, and is `'none'` for no blur.
 
 The original and the draft's clear variants stay behind the app's
 authorization. Only burnt variants may be public.
