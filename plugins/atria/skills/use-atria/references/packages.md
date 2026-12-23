@@ -9,9 +9,13 @@ One entry per package: what it is, its entry points, its peers and the docs its 
 360° virtual tours for React: a viewer, an editor and the server-side photo preparation that burns the blurs in
 
 - Entry points: `@softistx/atria`, `@softistx/atria/server`, `@softistx/atria/viewer`, `@softistx/atria/editor`, `@softistx/atria/styles.css`
-- Peers: `@napi-rs/canvas` `^1.1.0` (optional), `@softistx/material` `>=5.5.0` (optional), `react` `^19.3.0` (optional), `react-dom` `^19.3.0` (optional), `typescript` `^6.0.3 || ^7.0.0`
+- Peers: `@napi-rs/canvas` `^1.1.0` (optional), `@softistx/material` `^5.5.0` (optional), `@types/react` `^19.3.0` (optional), `react` `^19.3.0` (optional), `react-dom` `^19.3.0` (optional), `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/atria/README.md` (sections API and Traps)
 - Shipped docs:
   - `node_modules/@softistx/atria/docs/README.md`: Documentation
+  - `node_modules/@softistx/atria/docs/guide/editor.md`: The editor
+  - `node_modules/@softistx/atria/docs/guide/publishing-safely.md`: Publishing safely
+  - `node_modules/@softistx/atria/docs/guide/server.md`: Preparing photos on the server
+  - `node_modules/@softistx/atria/docs/guide/viewer.md`: Show a tour to visitors
   - `node_modules/@softistx/atria/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/atria/docs/troubleshooting.md`: Troubleshooting

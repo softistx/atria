@@ -20,6 +20,7 @@
 		"enabled": true,
 		"indentStyle": "tab"
 	},
+	"css": { "parser": { "tailwindDirectives": true } },
 	"markdown": { "formatter": { "enabled": false } },
 	"yaml": { "formatter": { "enabled": false } },
 	"linter": {

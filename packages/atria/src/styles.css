@@ -1,1 +1,998 @@
 /* @softistx/atria styles. Plain CSS: the colours come from the material tokens. */
+/* biome-ignore-all lint/style/noDescendingSpecificity: the viewer's and the editor's rules never meet. */
+
+.atria-viewer {
+	container: atria / inline-size;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	overflow: clip;
+	block-size: 100%;
+	min-block-size: 24rem;
+	border-radius: var(--radius, 1rem);
+	background: var(--background);
+	color: var(--foreground);
+}
+
+.atria-viewer:fullscreen {
+	border-radius: 0;
+}
+
+.atria-viewer h2,
+.atria-viewer h3,
+.atria-viewer p,
+.atria-viewer ul,
+.atria-viewer figure {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* The stage and what lies over it */
+.atria-stage {
+	position: absolute;
+	inset: 0;
+	overflow: clip;
+}
+
+.atria-view {
+	position: absolute;
+	inset: 0;
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.atria-view:active {
+	cursor: grabbing;
+}
+
+.atria-view:focus-visible {
+	outline: 3px solid var(--primary);
+	outline-offset: -3px;
+}
+
+/* In a page, a vertical swipe scrolls it: the view takes the sideways ones. */
+.atria-viewer[data-embedded] .atria-view {
+	touch-action: pan-y;
+}
+
+.atria-host,
+.atria-canvas {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+}
+
+.atria-host {
+	overflow: hidden;
+}
+
+/* Over a photo, a shadow keeps an edge legible on any colour. */
+.atria-card,
+.atria-marker-dot,
+.atria-marker-name,
+.atria-title,
+.atria-hint,
+.atria-controls > *,
+.atria-top > button,
+.atria-open-places {
+	box-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
+}
+
+.atria-card {
+	background: var(--card);
+	color: var(--card-foreground);
+	border-radius: 1.25rem;
+}
+
+.atria-hidden {
+	position: absolute;
+	overflow: hidden;
+	inline-size: 1px;
+	block-size: 1px;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.atria-top {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.625rem;
+	padding: 0.875rem;
+	pointer-events: none;
+}
+
+.atria-top > * {
+	pointer-events: auto;
+}
+
+.atria-title {
+	display: flex;
+	align-items: center;
+	min-inline-size: 0;
+	min-block-size: 2.75rem;
+	padding-block: 0.375rem;
+	padding-inline: 1.125rem;
+	border-radius: 1.5rem;
+	background: var(--card);
+	color: var(--card-foreground);
+}
+
+.atria-title h2 {
+	overflow-wrap: anywhere;
+	font-size: 1rem;
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.atria-end {
+	margin-inline-start: auto;
+}
+
+.atria-viewer button {
+	min-block-size: 2.75rem;
+}
+
+.atria-open-places {
+	position: absolute;
+	inset-inline-start: 0.875rem;
+	inset-block-end: 0.875rem;
+}
+
+/* Tonal is see-through: over a photo a control takes an opaque surface. */
+.atria-viewer .atria-controls button,
+.atria-viewer .atria-open-places,
+.atria-viewer .atria-top > button {
+	background: var(--card);
+	color: var(--primary);
+}
+
+.atria-viewer .atria-controls button,
+.atria-viewer .atria-top > button,
+.atria-viewer .atria-info-head button,
+.atria-viewer .atria-places-head button {
+	min-inline-size: 2.75rem;
+}
+
+.atria-controls {
+	position: absolute;
+	inset-inline-end: 0.875rem;
+	inset-block-end: 0.875rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.atria-controls > * {
+	border-radius: 999px;
+}
+
+.atria-viewer .atria-hint {
+	position: absolute;
+	inset-block-start: 30%;
+	inset-inline: 0;
+	margin-inline: auto;
+	inline-size: max-content;
+	max-inline-size: calc(100% - 2rem);
+	padding: 0.625rem 1rem;
+	border-radius: 0.75rem;
+	background: var(--card);
+	color: var(--card-foreground);
+	font-weight: 500;
+	text-align: center;
+	pointer-events: none;
+}
+
+.atria-busy {
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	translate: -50% -50%;
+	padding: 0.625rem;
+	border-radius: 999px;
+	background: var(--card);
+	pointer-events: none;
+}
+
+.atria-failed {
+	position: absolute;
+	/* Above the horizon, where the arrows stand. */
+	inset-block-start: 32%;
+	inset-inline: 1rem;
+	translate: 0 -50%;
+	margin-inline: auto;
+	max-inline-size: 22rem;
+	display: grid;
+	justify-items: center;
+	gap: 0.875rem;
+	padding: 1.25rem;
+	text-align: center;
+	z-index: 2;
+}
+
+/* No photo to draw: a plain surface instead of an empty black view. */
+.atria-viewer[data-failed] .atria-stage {
+	background: var(--muted);
+}
+
+.atria-viewer[data-failed] .atria-host {
+	visibility: hidden;
+}
+
+/* Markers */
+.atria-marker {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	display: grid;
+	justify-items: center;
+	gap: 0.375rem;
+	min-inline-size: 2.75rem;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--card-foreground);
+	font: inherit;
+	cursor: pointer;
+}
+
+.atria-marker[data-off] {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.atria-marker:focus-visible {
+	outline: none;
+}
+
+.atria-marker-dot {
+	display: grid;
+	place-items: center;
+	inline-size: 3.5rem;
+	block-size: 3.5rem;
+	border-radius: 999px;
+	background: var(--card);
+	color: var(--primary);
+	font-size: 1.5rem;
+}
+
+.atria-marker-dot svg {
+	inline-size: 1.5rem;
+	block-size: 1.5rem;
+}
+
+.atria-marker-info .atria-marker-dot {
+	inline-size: 3rem;
+	block-size: 3rem;
+	margin-block-start: 0.25rem;
+	border: 3px solid white;
+	background: var(--primary);
+	color: var(--primary-foreground);
+}
+
+.atria-marker:focus-visible .atria-marker-dot {
+	outline: 3px solid var(--primary);
+	outline-offset: 3px;
+}
+
+.atria-marker-name {
+	max-inline-size: 12rem;
+	overflow: hidden;
+	padding: 0.1875rem 0.625rem;
+	border-radius: 0.5rem;
+	background: var(--card);
+	font-size: 0.875rem;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.atria-thumbnail-none {
+	display: grid;
+	place-items: center;
+	background: var(--muted);
+	color: var(--muted-foreground);
+	font-size: 1.25rem;
+}
+
+/* Plan and list */
+.atria-places {
+	position: absolute;
+	inset-inline-start: 0.875rem;
+	inset-block-end: 0.875rem;
+	inline-size: min(19rem, 100% - 5rem);
+	max-block-size: calc(100% - 6rem);
+	overflow: auto;
+	padding: 0.625rem;
+}
+
+.atria-places-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem;
+	margin-block-end: 0.5rem;
+}
+
+.atria-places ul {
+	display: grid;
+	gap: 0.125rem;
+	max-block-size: 14rem;
+	overflow: auto;
+}
+
+.atria-place {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	inline-size: 100%;
+	padding: 0.375rem;
+	border: 0;
+	border-radius: 0.75rem;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-weight: 500;
+	text-align: start;
+	cursor: pointer;
+}
+
+.atria-place:hover {
+	background: var(--muted);
+}
+
+.atria-place[aria-current] {
+	background: var(--primary);
+	color: var(--primary-foreground);
+	font-weight: 600;
+}
+
+.atria-place .atria-thumbnail {
+	flex: none;
+	inline-size: 3.75rem;
+	block-size: 2.375rem;
+	border-radius: 0.5rem;
+	object-fit: cover;
+}
+
+.atria-plan {
+	display: block;
+	inline-size: 100%;
+	border-radius: 0.75rem;
+	background: var(--muted);
+}
+
+.atria-dot {
+	cursor: pointer;
+}
+
+.atria-dot-hit {
+	fill: transparent;
+}
+
+.atria-dot-mark {
+	fill: var(--card);
+	stroke: var(--primary);
+	stroke-width: 3;
+}
+
+.atria-dot[aria-current] .atria-dot-mark {
+	fill: var(--primary);
+}
+
+.atria-dot-cone {
+	fill: var(--primary);
+	opacity: 0.35;
+}
+
+.atria-dot:focus-visible {
+	outline: none;
+}
+
+.atria-dot:focus-visible .atria-dot-mark {
+	stroke: var(--foreground);
+	stroke-width: 5;
+}
+
+/* Information */
+.atria-info {
+	position: absolute;
+	z-index: 3;
+	inset-inline-end: 0.875rem;
+	inset-block-start: 4.75rem;
+	inline-size: min(22rem, 100% - 1.75rem);
+	max-block-size: calc(100% - 5.625rem);
+	overflow: auto;
+	display: grid;
+	gap: 0.75rem;
+	padding: 1.25rem;
+}
+
+.atria-info-head {
+	display: flex;
+	align-items: start;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.atria-info h3 {
+	padding-block-start: 0.5rem;
+	font-size: 1.1875rem;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.atria-info p {
+	overflow-wrap: anywhere;
+	white-space: pre-line;
+}
+
+.atria-info img {
+	inline-size: 100%;
+	border-radius: 0.75rem;
+}
+
+.atria-info-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+/* Gallery, when the view cannot be drawn */
+.atria-viewer[data-gallery] {
+	background: var(--muted);
+}
+
+.atria-viewer[data-gallery] .atria-stage {
+	display: none;
+}
+
+.atria-gallery {
+	flex: 1;
+	min-block-size: 0;
+	overflow: auto;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+	align-content: start;
+	gap: 0.875rem;
+	padding: 0.875rem;
+}
+
+.atria-gallery-note {
+	grid-column: 1 / -1;
+}
+
+.atria-gallery figure {
+	overflow: clip;
+}
+
+.atria-gallery .atria-thumbnail {
+	display: block;
+	inline-size: 100%;
+	aspect-ratio: 2;
+	object-fit: cover;
+}
+
+.atria-gallery figcaption {
+	display: grid;
+	gap: 0.625rem;
+	padding: 0.875rem;
+}
+
+.atria-gallery h3 {
+	font-weight: 600;
+}
+
+.atria-gallery-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+@container atria (max-width: 640px) {
+	/* The sheet rises from the bottom of a narrow view. */
+	.atria-info {
+		inset-block: auto 0;
+		inset-inline: 0;
+		inline-size: auto;
+		max-block-size: 75%;
+		border-end-start-radius: 0;
+		border-end-end-radius: 0;
+	}
+}
+
+/* Editor */
+.atria-editor {
+	container: atria-editor / inline-size;
+	display: flex;
+	flex-direction: column;
+	gap: 0.875rem;
+	color: var(--foreground);
+}
+
+.atria-editor h2,
+.atria-editor h3,
+.atria-editor p,
+.atria-editor ul,
+.atria-editor ol,
+.atria-ed-dialog ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.atria-editor h2 {
+	font-size: 1.25rem;
+	font-weight: 600;
+}
+
+.atria-editor h3 {
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.atria-ed-header,
+.atria-ed-places,
+.atria-ed-main,
+.atria-ed-panel,
+.atria-ed-empty {
+	background: var(--card);
+	color: var(--card-foreground);
+	border-radius: 1.25rem;
+	padding: 0.875rem;
+}
+
+.atria-ed-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.625rem;
+}
+
+.atria-ed-title,
+.atria-ed-actions,
+.atria-ed-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.625rem;
+}
+
+.atria-ed-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-areas: "places" "main" "panel";
+	gap: 0.875rem;
+	align-items: start;
+}
+
+.atria-ed-places {
+	grid-area: places;
+	display: grid;
+	gap: 0.625rem;
+	min-inline-size: 0;
+}
+
+.atria-ed-main {
+	grid-area: main;
+	display: grid;
+	gap: 0.625rem;
+	min-inline-size: 0;
+}
+
+.atria-ed-panel {
+	grid-area: panel;
+	display: grid;
+	gap: 0.875rem;
+	align-content: start;
+	min-inline-size: 0;
+}
+
+.atria-ed-panel > button,
+.atria-ed-group > button {
+	justify-self: start;
+}
+
+.atria-ed-group,
+.atria-ed-field,
+.atria-ed-uploads,
+.atria-ed-empty {
+	display: grid;
+	gap: 0.625rem;
+}
+
+.atria-ed-hint {
+	color: var(--muted-foreground);
+	font-size: 0.875rem;
+}
+
+.atria-ed-starts {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.atria-ed-badges {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-start;
+	gap: 0.25rem;
+}
+
+.atria-ed-empty {
+	justify-items: center;
+}
+
+/* Places: a strip when narrow, a column when wide */
+.atria-ed-strip {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-inline-size: 0;
+}
+
+.atria-ed-strip > .atria-ed-list {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.atria-ed-list {
+	display: flex;
+	gap: 0.5rem;
+	overflow-x: auto;
+	padding-block: 0.25rem;
+}
+
+.atria-ed-place {
+	display: flex;
+	align-items: center;
+	flex: none;
+	gap: 0.25rem;
+	/* never wider than the strip: the menu stays in sight, the next card peeks */
+	max-inline-size: min(18rem, calc(100% - 2rem));
+	padding: 0.25rem;
+	border: 2px solid transparent;
+	border-radius: 0.875rem;
+	background: var(--muted);
+}
+
+.atria-ed-place[data-selected] {
+	border-color: var(--primary);
+}
+
+.atria-ed-pick {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 0.625rem;
+	min-inline-size: 0;
+	padding: 0.25rem;
+	border: 0;
+	border-radius: 0.625rem;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.atria-ed-pick .atria-thumbnail {
+	flex: none;
+	inline-size: 3.75rem;
+	block-size: 2.5rem;
+	border-radius: 0.5rem;
+	object-fit: cover;
+}
+
+.atria-ed-pick-text {
+	display: grid;
+	justify-items: start;
+	gap: 0.125rem;
+	min-inline-size: 0;
+}
+
+.atria-ed-pick-name {
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.atria-ed-pick-kind {
+	color: var(--muted-foreground);
+	font-size: 0.8125rem;
+}
+
+.atria-ed-upload {
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+	overflow-wrap: anywhere;
+}
+
+/* The photo and what stands on it */
+.atria-ed-stage {
+	position: relative;
+	overflow: clip;
+	block-size: clamp(18rem, 55vh, 36rem);
+	border-radius: 0.875rem;
+	background: var(--muted);
+}
+
+.atria-ed-view {
+	position: absolute;
+	inset: 0;
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.atria-ed-view:active {
+	cursor: grabbing;
+}
+
+.atria-ed-view:focus-visible {
+	outline: 3px solid var(--primary);
+	outline-offset: -3px;
+}
+
+.atria-ed-host {
+	inline-size: 100%;
+	block-size: 100%;
+	overflow: hidden;
+}
+
+.atria-ed-stage[data-flat] .atria-ed-host {
+	visibility: hidden;
+}
+
+.atria-ed-mark {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	display: grid;
+	place-items: center;
+	gap: 0.25rem;
+	min-inline-size: 2.75rem;
+	min-block-size: 2.75rem;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--card-foreground);
+	font: inherit;
+	cursor: move;
+	touch-action: none;
+}
+
+.atria-ed-mark[data-off] {
+	visibility: hidden;
+}
+
+.atria-ed-mark-blur {
+	border: 2px dashed var(--primary);
+	border-radius: 0.5rem;
+	-webkit-backdrop-filter: blur(10px);
+	backdrop-filter: blur(10px);
+}
+
+.atria-ed-mark-blur[data-selected] {
+	border-style: solid;
+	border-width: 3px;
+}
+
+.atria-ed-dot {
+	display: grid;
+	place-items: center;
+	inline-size: 2.75rem;
+	block-size: 2.75rem;
+	border-radius: 999px;
+	background: var(--card);
+	color: var(--primary);
+	box-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
+}
+
+.atria-ed-mark[data-selected] .atria-ed-dot {
+	background: var(--primary);
+	color: var(--primary-foreground);
+}
+
+.atria-ed-mark:focus-visible {
+	outline: 3px solid var(--primary);
+	outline-offset: 2px;
+	border-radius: 0.75rem;
+}
+
+.atria-ed-mark-name {
+	max-inline-size: 10rem;
+	overflow: hidden;
+	padding: 0.125rem 0.5rem;
+	border-radius: 0.5rem;
+	background: var(--card);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.atria-ed-zoom {
+	position: absolute;
+	inset-inline-end: 0.625rem;
+	inset-block-end: 0.625rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.atria-ed-zoom button {
+	background: var(--card);
+}
+
+.atria-ed-note,
+.atria-ed-busy {
+	position: absolute;
+	inset-block-start: 40%;
+	inset-inline: 1rem;
+	margin-inline: auto;
+	inline-size: fit-content;
+	max-inline-size: calc(100% - 2rem);
+	display: grid;
+	justify-items: center;
+	gap: 0.625rem;
+	padding: 0.875rem;
+	border-radius: 0.875rem;
+	background: var(--card);
+	color: var(--card-foreground);
+	text-align: center;
+}
+
+.atria-ed-tools [role="toolbar"] {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.atria-ed-tools [role="toolbar"] > button {
+	flex: 1 1 auto;
+	padding-inline: 0.75rem;
+}
+
+/* Touch targets: material's `lg` controls and steppers stop short of 44px.
+   A box or a switch keeps its own shape. */
+.atria-editor
+	:where(button:not([role="checkbox"], [role="switch"], [role="radio"])),
+.atria-ed-dialog
+	:where(button:not([role="checkbox"], [role="switch"], [role="radio"])) {
+	min-inline-size: 2.75rem;
+	min-block-size: 2.75rem;
+}
+
+.atria-ed-nudge {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.atria-ed-nudge legend {
+	padding: 0;
+	margin-block-end: 0.375rem;
+	font-weight: 500;
+}
+
+/* Plan */
+.atria-ed-plan {
+	position: relative;
+	cursor: crosshair;
+	touch-action: none;
+	user-select: none;
+}
+
+.atria-ed-plan img {
+	display: block;
+	inline-size: 100%;
+	border-radius: 0.75rem;
+}
+
+.atria-ed-plan-dot {
+	position: absolute;
+	inline-size: 1.125rem;
+	block-size: 1.125rem;
+	translate: -50% -50%;
+	border: 3px solid var(--primary);
+	border-radius: 999px;
+	background: var(--card);
+}
+
+.atria-ed-plan-dot[data-selected] {
+	inline-size: 1.5rem;
+	block-size: 1.5rem;
+	background: var(--primary);
+	outline: 2px solid var(--card);
+}
+
+.atria-ed-undo {
+	position: sticky;
+	z-index: 5;
+	inset-block-end: 0.875rem;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.625rem;
+	margin-inline: auto;
+	padding: 0.5rem 0.875rem;
+	border-radius: 999px;
+	background: var(--card);
+	color: var(--card-foreground);
+	box-shadow: 0 2px 14px rgb(0 0 0 / 0.3);
+}
+
+.atria-ed-issues {
+	display: grid;
+	gap: 0.75rem;
+}
+
+.atria-ed-issues li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.atria-ed-preview {
+	display: flex;
+	flex-direction: column;
+}
+
+.atria-ed-preview .atria-viewer {
+	flex: 1;
+	block-size: 100%;
+	min-block-size: min(70vh, 40rem);
+}
+
+@media (max-width: 40rem) {
+	.atria-ed-preview .atria-viewer {
+		min-block-size: calc(100dvh - 4rem);
+	}
+}
+
+@container atria-editor (min-width: 56rem) {
+	.atria-ed-body {
+		grid-template-columns: 16rem minmax(0, 1fr) 20rem;
+		grid-template-areas: "places main panel";
+	}
+
+	.atria-ed-strip {
+		display: grid;
+		justify-items: start;
+	}
+
+	.atria-ed-strip > .atria-ed-list {
+		justify-self: stretch;
+	}
+
+	.atria-ed-list {
+		display: grid;
+		overflow: visible;
+	}
+
+	.atria-ed-place {
+		max-inline-size: none;
+	}
+
+	.atria-ed-stage {
+		block-size: clamp(24rem, 68vh, 44rem);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.atria-ed-mark-blur {
+		transition: none;
+	}
+}

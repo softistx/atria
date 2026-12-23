@@ -63,6 +63,7 @@ bun run lint            # biome lint (bun run fix to apply)
 bun run build           # emits dist/, three.js bundled in
 bun run typecheck
 bun run verify:artifacts
+bun run --filter @softistx/atria chunk-check   # three lazy, under 200 KB gzip
 bun run changeset:private
 bun run plugins:index   # then git diff --exit-code plugins
 bun run check:public

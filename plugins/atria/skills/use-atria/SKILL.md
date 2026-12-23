@@ -30,9 +30,15 @@ node_modules/@softistx/atria/docs/troubleshooting.md   an error, with its fix
 `references/packages.md` (generated) lists the entry points, the peers and the
 docs.
 
-## Invariants
+## Before writing code
 
-- Originals are private. A public page receives `toPublicTour(tour)` only.
-- The photos of a published tour are prepared again from the originals, with
-  the blurs burnt in.
-- The app owns storage, access, the share link and the counters.
+Read these in the installed package:
+
+| For | Page |
+| --- | --- |
+| Upload, publish, serving photos, counters | `docs/guide/publishing-safely.md` |
+| `inspectPhoto` and `preparePhoto` | `docs/guide/server.md` |
+| `TourViewer` | `docs/guide/viewer.md` |
+| `TourEditor` | `docs/guide/editor.md` |
+
+Start with publishing safely: the server must never trust the browser's photos.

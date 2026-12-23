@@ -89,6 +89,9 @@ const result = await Bun.build({
 			}
 		: { packages: 'external' as const }),
 	splitting: true,
+	// Bun's preload runtime points at chunk URLs beside the entry, which do not
+	// exist once the consumer's bundler has moved it: 404s, or a CSP refusal.
+	modulePreload: false,
 	sourcemap: 'linked',
 	naming: { entry: '[dir]/[name].[ext]', chunk: 'chunks/[name]-[hash].[ext]' },
 });
