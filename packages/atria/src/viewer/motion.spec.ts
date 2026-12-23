@@ -83,3 +83,9 @@ describe('createMotion', () => {
 		expect(motion.view.vfov).toBeGreaterThan(narrowed);
 	});
 });
+
+test('looks at a mark low on a sphere, past 30 degrees', () => {
+	const motion = open(true);
+	motion.lookAt({ yaw: 0, pitch: -80 });
+	expect(motion.view.pitch).toBeLessThan(-40);
+});

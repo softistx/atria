@@ -87,6 +87,11 @@ async function editing(browser: Browser, base: string, check: Check) {
 	await mark.focus();
 	await page.keyboard.press('Delete');
 	check((await first()).infos.length === 1, 'Delete removes it');
+	await page.waitForTimeout(100);
+	check(
+		await page.evaluate(() => document.activeElement !== document.body),
+		'and focus stays in the editor',
+	);
 	await button(page, 'Annuler').click();
 	check((await first()).infos.length === 2, 'and the removal is undone');
 
@@ -96,7 +101,7 @@ async function editing(browser: Browser, base: string, check: Check) {
 		.first()
 		.waitFor({ timeout: 4000 });
 	await page.waitForFunction(
-		() => document.querySelector('[data-draft]')?.textContent?.includes('"v1:'),
+		() => document.querySelector('[data-draft]')?.textContent?.includes('"v2:'),
 		undefined,
 		{ timeout: 8000 },
 	);

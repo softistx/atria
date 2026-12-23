@@ -133,3 +133,26 @@ describe('parseTour', () => {
 		expect(refused((d) => (d.places[0].links[0].to = 'gone'))).toBe('accepted');
 	});
 });
+
+describe('parseTour caps', () => {
+	const long = 'a'.repeat(5001);
+
+	test('refuses a text past its length', () => {
+		expect(refused((d) => (d.places[0].names[0].label = long))).toBe(
+			'places[0].names[0].label',
+		);
+		const url = `https://example.org/${'a'.repeat(4100)}`;
+		expect(refused((d) => (d.plan.url = url))).toBe('plan.url');
+	});
+
+	test('takes a small raster placeholder only', () => {
+		for (const placeholder of [
+			'data:image/svg+xml,<svg/>',
+			`data:image/png;base64,${'A'.repeat(70_000)}`,
+		]) {
+			expect(
+				refused((d) => (d.places[0].photo.placeholder = placeholder)),
+			).toBe('places[0].photo.placeholder');
+		}
+	});
+});

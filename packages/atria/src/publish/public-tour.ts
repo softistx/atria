@@ -7,7 +7,7 @@ import type {
 	PublicTour,
 	Tour,
 } from '../types';
-import { blurKeyOf } from './blur-key';
+import { blurKeyOf, STALE_KEY } from './blur-key';
 import { type PublishOptions, publishIssues } from './issues';
 
 // Fields are picked one by one: a field added to a draft stays private until it
@@ -28,8 +28,9 @@ function publicPhoto(photo: Photo): PublicPhoto {
  * What a visitor's page receives: a copy with no blur and no `blurKey`.
  *
  * Throws an `AtriaError`: `invalid-tour` as `parseTour` does, `photo-not-burnt`
- * when a place has blurs its photo does not carry, `not-publishable` (with
- * `issues`) when `publishIssues` has an error. Pass the same `language` and
+ * when a place has blurs its photo does not carry as drawn (on the same kind,
+ * field of view and centre pitch) or its files are marked stale,
+ * `not-publishable` (with `issues`) when `publishIssues` has an error. Pass the same `language` and
  * `limits` as to `publishIssues`.
  */
 export function toPublicTour(
@@ -38,9 +39,11 @@ export function toPublicTour(
 ): PublicTour {
 	const tour = parseTour(draft);
 	tour.places.forEach((place, index) => {
+		const { blurKey } = place.photo;
 		if (
-			place.blurs.length > 0 &&
-			place.photo.blurKey !== blurKeyOf(place.blurs)
+			blurKey === STALE_KEY ||
+			(place.blurs.length > 0 &&
+				blurKey !== blurKeyOf(place.blurs, place.photo))
 		) {
 			throw new AtriaError(
 				'photo-not-burnt',

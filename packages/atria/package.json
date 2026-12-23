@@ -11,6 +11,7 @@
 		"docs",
 		"llms-full.txt",
 		"README.md",
+		"CHANGELOG.md",
 		"package.json",
 		"LICENSE",
 		"THIRD-PARTY-NOTICES.md"
@@ -102,7 +103,7 @@
 	},
 	"peerDependencies": {
 		"@napi-rs/canvas": "^1.1.0",
-		"@softistx/material": ">=5.5.0",
+		"@softistx/material": "^5.5.0",
 		"@types/react": "^19.3.0",
 		"react": "^19.3.0",
 		"react-dom": "^19.3.0",

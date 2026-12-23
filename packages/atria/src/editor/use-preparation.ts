@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Photo, Place, Tour } from '../types';
 import { updatePlace } from './items';
-import { needsPreparation, preparationKey } from './preparation';
+import { answers, needsPreparation, preparationKey } from './preparation';
 
 /** How long the draft must rest before a photo is prepared again. */
 const REST = 1200;
@@ -10,6 +10,7 @@ export interface PreparationOptions {
 	tour: Tour;
 	latest: { readonly current: Tour };
 	change: (edit: (tour: Tour) => Tour) => void;
+	mark: () => () => boolean;
 	prepare: (place: Place) => Promise<Photo>;
 }
 
@@ -30,15 +31,17 @@ export function usePreparation(options: PreparationOptions) {
 	useEffect(() => {
 		if (!key || busy.current) return;
 		const timer = setTimeout(async () => {
-			const { latest, prepare, change } = held.current;
+			const { latest, prepare, change, mark } = held.current;
 			const place = latest.current.places.find(
 				(other) => preparationKey(other) === key,
 			);
 			if (!place) return;
 			busy.current = true;
+			const here = mark();
 			try {
 				const photo = await prepare(place);
-				if (needsPreparation({ ...place, photo }))
+				if (!here()) return;
+				if (!answers(place, photo))
 					throw new Error('The prepared photo does not match its place');
 				change((tour) =>
 					updatePlace(tour, place.id, (now) =>
@@ -46,7 +49,7 @@ export function usePreparation(options: PreparationOptions) {
 					),
 				);
 			} catch {
-				setFailed((all) => new Set([...all, key]));
+				if (here()) setFailed((all) => new Set([...all, key]));
 			} finally {
 				busy.current = false;
 				setEnded((count) => count + 1);

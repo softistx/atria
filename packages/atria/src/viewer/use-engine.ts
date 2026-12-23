@@ -2,6 +2,7 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { Size, View } from './camera';
 import { createMotion, type Motion } from './motion';
 import { createRenderLoop } from './render-loop';
+import { retried } from './retried';
 import type { Scene } from './scene-types';
 
 /** `pending` while the chunk loads; `none` without WebGL; `lost` for good. */
@@ -55,6 +56,7 @@ export function useEngine(
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const lost = (event: Event) => {
 			event.preventDefault();
+			clearTimeout(timer);
 			timer = setTimeout(() => setWebgl('lost'), LOST_GRACE);
 		};
 		const restored = () => {
@@ -63,7 +65,7 @@ export function useEngine(
 			drawing.request();
 		};
 
-		void import('./scene').then(
+		void retried(() => import('./scene'), [1000, 3000]).then(
 			({ createScene }) => {
 				if (gone) return;
 				try {

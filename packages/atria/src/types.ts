@@ -41,7 +41,7 @@ export interface Photo extends PhotoGeometry {
 	variants: PhotoVariant[];
 	/** A data URL shown while the first variant loads. */
 	placeholder?: string;
-	/** `blurKeyOf(blurs)` of the blurs burnt into these variants. */
+	/** `blurKeyOf(blurs, photo)` of what is burnt into these variants. */
 	blurKey?: string;
 }
 

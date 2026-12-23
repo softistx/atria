@@ -22,9 +22,11 @@ export interface InfoPanelProps {
 
 /** An info point's title, text and link. */
 export function InfoPanel({ place, info }: InfoPanelProps) {
-	const { text, change } = useEditor();
+	const { text, change, linkDrafts } = useEditor();
 	// What is typed, kept apart: the draft only holds an address that works.
-	const [url, setUrl] = useState(info.link?.url ?? '');
+	const [url, setUrl] = useState(
+		linkDrafts.typed.get(info.id) ?? info.link?.url ?? '',
+	);
 	const invalid = url !== '' && !isLink(url);
 	const edit = (next: (now: InfoPoint) => InfoPoint) =>
 		change((draft) =>
@@ -32,6 +34,8 @@ export function InfoPanel({ place, info }: InfoPanelProps) {
 		);
 	const typeUrl = (value: string) => {
 		setUrl(value);
+		const refused = value !== '' && !isLink(value);
+		linkDrafts.keep(info.id, refused ? value : undefined);
 		if (value === '') edit(({ link: _gone, ...now }) => now);
 		else if (isLink(value))
 			edit((now) => ({

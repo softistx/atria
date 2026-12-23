@@ -101,7 +101,7 @@ export function createMotion(calm: () => boolean): Motion {
 		lookAt(direction) {
 			speed = { x: 0, y: 0 };
 			const yaw = view.yaw + wrapYaw(direction.yaw - view.yaw);
-			aim({ vfov: goal.vfov, yaw, pitch: clamp(direction.pitch, -30, 30) });
+			aim({ vfov: goal.vfov, yaw, pitch: direction.pitch });
 		},
 		frame() {
 			if (Math.hypot(speed.x, speed.y) > 0.5) {

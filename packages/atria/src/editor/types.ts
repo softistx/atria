@@ -10,7 +10,8 @@ export interface TourEditorProps {
 	upload: (file: File) => Promise<Photo>;
 	/**
 	 * Makes the files of a place again after its kind, its fields of view or its
-	 * blurs changed: answers a photo whose `blurKey` is `blurKeyOf(place.blurs)`.
+	 * blurs changed: answers a photo whose `blurKey` is
+	 * `blurKeyOf(place.blurs, place.photo)`.
 	 */
 	prepare: (place: Place) => Promise<Photo>;
 	/** Puts the tour online; asked once the faces checkbox is ticked. */
@@ -19,7 +20,12 @@ export interface TourEditorProps {
 	onUnpublish?: () => Promise<void>;
 	/** The online tour: its link, and whether the draft has moved on since. */
 	published?: { url: string; outdated?: boolean };
-	/** Sends the plan's picture; without it the tour has no plan to add. */
+	/**
+	 * Sends the plan's picture; without it the tour has no plan to add. Atria
+	 * passes the file as chosen, for the plan and for an information picture:
+	 * its metadata (EXIF, GPS) is still there, so the app re-encodes it before
+	 * it publishes it.
+	 */
 	uploadPlan?: (file: File) => Promise<Plan>;
 	/**
 	 * The page's language, also the one names and titles must be written in.

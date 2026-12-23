@@ -41,6 +41,19 @@ describe('serialQueue', () => {
 			'fulfilled',
 		]);
 	});
+
+	test('refuses a task past its bound, and takes one again after', async () => {
+		const run = serialQueue(2);
+		const task = () => run(() => Bun.sleep(5));
+		const results = await Promise.allSettled([task(), task(), task()]);
+		expect(results.map((result) => result.status)).toEqual([
+			'fulfilled',
+			'fulfilled',
+			'rejected',
+		]);
+		expect(results[2]).toMatchObject({ reason: { code: 'busy' } });
+		await task();
+	});
 });
 
 describe('loadCanvas', () => {
@@ -50,7 +63,8 @@ describe('loadCanvas', () => {
 		await expect(loadCanvas(missing)).rejects.toMatchObject({
 			code: 'canvas-missing',
 			message:
-				"Canvas missing: install it with `bun add @napi-rs/canvas` to burn blurs in (Cannot find module '@napi-rs/canvas')",
+				'Canvas missing: install it with `bun add @napi-rs/canvas` to burn blurs in',
+			cause: expect.any(Error),
 		});
 	});
 });
