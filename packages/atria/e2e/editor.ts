@@ -29,6 +29,9 @@ export async function editor(
 	await uploading(browser, base, check);
 	await editing(browser, base, check);
 	await publishing(browser, base, check);
+	await unpublishing(browser, base, check);
+	await openingView(browser, base, check);
+	await planRemoval(browser, base, check);
 	await phone(browser, base, check);
 }
 
@@ -139,6 +142,75 @@ async function publishing(browser: Browser, base: string, check: Check) {
 	await at.close();
 }
 
+async function unpublishing(browser: Browser, base: string, check: Check) {
+	const stuck = await openEditor(browser, base, 'unpublish-fails');
+	await button(stuck.page, 'Partager').click();
+	const dialog = stuck.page.getByRole('dialog');
+	await dialog.getByRole('button', { name: 'Dépublier' }).click();
+	await dialog.getByText('Dépublier la visite ?').waitFor();
+	check(true, 'unpublishing is asked first');
+	await dialog.getByRole('button', { name: 'Annuler' }).click();
+	await dialog.getByText('https://example.org/visite').waitFor();
+	check(true, 'Cancel keeps the tour online');
+	await dialog.getByRole('button', { name: 'Dépublier' }).click();
+	await dialog.getByRole('button', { name: 'Dépublier' }).click();
+	await dialog.getByRole('alert').waitFor();
+	check(
+		(await dialog.getByText('Dépublier la visite ?').count()) === 1,
+		'a failed unpublish stays on the question, with its error',
+	);
+	await stuck.close();
+
+	const at = await openEditor(browser, base, 'published');
+	await button(at.page, 'Partager').click();
+	const confirm = at.page.getByRole('dialog');
+	await confirm.getByRole('button', { name: 'Dépublier' }).click();
+	await confirm.getByText('Dépublier la visite ?').waitFor();
+	await confirm.getByRole('button', { name: 'Dépublier' }).click();
+	await confirm.waitFor({ state: 'detached' });
+	check(
+		(await button(at.page, 'Partager').count()) === 0,
+		'confirming takes it offline',
+	);
+	await at.close();
+}
+
+async function openingView(browser: Browser, base: string, check: Check) {
+	const at = await openEditor(browser, base, 'places');
+	const { page } = at;
+	await ready(page);
+	const answer = page.getByText('Vue d’ouverture enregistrée.');
+	check((await answer.count()) === 0, 'no view is said saved before a press');
+	await button(page, 'Garder la vue').click();
+	await answer.waitFor();
+	check(true, 'keeping the view is answered');
+	await page.locator('.atria-ed-pick').nth(1).click();
+	check((await answer.count()) === 0, 'the answer leaves with its place');
+	await at.close();
+}
+
+async function planRemoval(browser: Browser, base: string, check: Check) {
+	const at = await openEditor(browser, base, 'with-plan');
+	const { page } = at;
+	await ready(page);
+	const before = await draftOf(page);
+	await button(page, 'Retirer le plan').click();
+	check(!(await draftOf(page)).plan, 'the plan is removed');
+	await button(page, 'Annuler').click();
+	const after = await draftOf(page);
+	check(
+		JSON.stringify(after) === JSON.stringify(before) ||
+			(Boolean(after.plan) &&
+				after.places.every(
+					(place: { planPosition?: unknown }, index: number) =>
+						JSON.stringify(place.planPosition) ===
+						JSON.stringify(before.places[index].planPosition),
+				)),
+		'and undone, with the positions',
+	);
+	await at.close();
+}
+
 async function phone(browser: Browser, base: string, check: Check) {
 	const at = await openEditor(browser, base, 'with-plan', {
 		viewport: { width: 360, height: 740 },
@@ -149,6 +221,24 @@ async function phone(browser: Browser, base: string, check: Check) {
 		() => document.documentElement.scrollWidth > window.innerWidth,
 	);
 	check(!wide, '360px: no sideways scroll');
+	const add = await button(page, 'Ajouter').boundingBox();
+	const strip = await page.locator('.atria-ed-list').boundingBox();
+	check(
+		!!add && !!strip && add.y < strip.y + strip.height && add.width < 60,
+		'360px: Add ends the strip, as an icon',
+	);
+	await button(page, 'Flou').click();
+	const card = page.locator('.atria-ed-place[data-selected]');
+	await card.getByText('Préparation').waitFor();
+	const menu = await card
+		.getByRole('button', { name: /Esplanade/ })
+		.last()
+		.boundingBox();
+	const shown = await page.locator('.atria-ed-list').boundingBox();
+	check(
+		!!menu && !!shown && menu.x + menu.width <= shown.x + shown.width,
+		'360px: a card with two badges keeps its menu in sight',
+	);
 	check(at.problems.length === 0, `phone: clean ${at.problems.join(' ')}`);
 	await at.close();
 }

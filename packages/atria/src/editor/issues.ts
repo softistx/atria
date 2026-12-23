@@ -74,10 +74,15 @@ export function editorIssues(
 			const kind = ITEM_KINDS[code as keyof typeof ITEM_KINDS];
 			const place =
 				placeId ?? (code === 'no-first-place' ? tour.places[0]?.id : undefined);
+			// An unnamed place has nothing else to be told apart by.
+			const named =
+				code === 'unnamed-place'
+					? String(tour.places.findIndex(({ id }) => id === placeId) + 1)
+					: nameOf(placeId);
 			return {
 				key: `${code}-${placeId ?? ''}-${itemId ?? ''}`,
 				severity,
-				message: fill(text[MESSAGES[code]], nameOf(placeId)),
+				message: fill(text[MESSAGES[code]], named),
 				...(place === undefined
 					? {}
 					: {

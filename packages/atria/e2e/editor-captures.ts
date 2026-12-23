@@ -38,6 +38,16 @@ const SHOTS: Shot[] = [
 		story: 'with-plan',
 		act: (page) => page.locator('.atria-ed-plan').scrollIntoViewIfNeeded(),
 	},
+	{
+		name: 'unpublish',
+		story: 'published',
+		act: async (page) => {
+			await button(page, 'Partager').click();
+			const dialog = page.getByRole('dialog');
+			await dialog.getByRole('button', { name: 'Dépublier' }).click();
+			await dialog.getByText('Dépublier la visite ?').waitFor();
+		},
+	},
 	{ name: 'issues', story: 'issues', act: publishDialog },
 	{ name: 'publish', story: 'places', act: publishDialog },
 	{

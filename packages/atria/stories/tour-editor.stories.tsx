@@ -51,8 +51,9 @@ const prepare = async (place: Place): Promise<Photo> => {
 function Demo({
 	value,
 	published,
+	unpublishFails,
 	...props
-}: Partial<Omit<TourEditorProps, 'onChange'>>) {
+}: Partial<Omit<TourEditorProps, 'onChange'>> & { unpublishFails?: boolean }) {
 	const [tour, setTour] = useState<Tour>(value ?? { places: [] });
 	const [online, setOnline] = useState(published);
 	return (
@@ -76,6 +77,7 @@ function Demo({
 				}}
 				onUnpublish={async () => {
 					await wait();
+					if (unpublishFails) throw new Error('offline');
 					setOnline(undefined);
 				}}
 				{...(online ? { published: online } : {})}
@@ -103,6 +105,10 @@ export const Places: Story = {};
 export const WithPlan: Story = { args: { value: { ...draft, plan } } };
 
 export const Published: Story = { args: { published: { url: URL } } };
+
+export const UnpublishFails: Story = {
+	args: { published: { url: URL }, unpublishFails: true },
+};
 
 /** A place without a name, an info point without a title, a place cut off. */
 export const Issues: Story = {

@@ -612,11 +612,36 @@
 	font-size: 0.875rem;
 }
 
+.atria-ed-starts {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.atria-ed-badges {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-start;
+	gap: 0.25rem;
+}
+
 .atria-ed-empty {
 	justify-items: center;
 }
 
 /* Places: a strip when narrow, a column when wide */
+.atria-ed-strip {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-inline-size: 0;
+}
+
+.atria-ed-strip > .atria-ed-list {
+	flex: 1;
+	min-inline-size: 0;
+}
+
 .atria-ed-list {
 	display: flex;
 	gap: 0.5rem;
@@ -629,7 +654,8 @@
 	align-items: center;
 	flex: none;
 	gap: 0.25rem;
-	max-inline-size: 18rem;
+	/* never wider than the strip: the menu stays in sight, the next card peeks */
+	max-inline-size: min(18rem, calc(100% - 2rem));
 	padding: 0.25rem;
 	border: 2px solid transparent;
 	border-radius: 0.875rem;
@@ -940,6 +966,15 @@
 	.atria-ed-body {
 		grid-template-columns: 16rem minmax(0, 1fr) 20rem;
 		grid-template-areas: "places main panel";
+	}
+
+	.atria-ed-strip {
+		display: grid;
+		justify-items: start;
+	}
+
+	.atria-ed-strip > .atria-ed-list {
+		justify-self: stretch;
 	}
 
 	.atria-ed-list {

@@ -23,5 +23,7 @@ describe('TourEditor on a server', () => {
 		const html = render(draft);
 		expect(html).toContain('hall');
 		expect(html).not.toContain('<canvas');
+		// The answer to "Keep view" only, never a standing line.
+		expect(html).not.toContain('Opening view saved');
 	});
 });

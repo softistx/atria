@@ -118,6 +118,35 @@ export function restorePlace(tour: Tour, placeId: string, before: Tour): Tour {
 	};
 }
 
+/** Takes the floor plan away, with where each place stood on it. */
+export function removePlan(tour: Tour): Tour {
+	const { plan: _gone, ...rest } = tour;
+	return {
+		...rest,
+		places: tour.places.map(
+			({ planPosition: _at, north: _north, ...place }) => place,
+		),
+	};
+}
+
+/** Puts a removed plan back; nothing when the tour has one already. */
+export function restorePlan(tour: Tour, before: Tour): Tour {
+	const { plan } = before;
+	if (!plan || tour.plan) return tour;
+	return {
+		...tour,
+		plan,
+		places: tour.places.map((place) => {
+			const old = before.places.find((other) => other.id === place.id);
+			return {
+				...place,
+				...(old?.planPosition ? { planPosition: old.planPosition } : {}),
+				...(old?.north === undefined ? {} : { north: old.north }),
+			};
+		}),
+	};
+}
+
 /** A direction moved by some degrees, kept on the sphere. */
 export function nudged(at: Direction, yaw: number, pitch: number): Direction {
 	return {

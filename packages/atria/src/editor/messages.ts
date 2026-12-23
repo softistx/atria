@@ -93,6 +93,8 @@ export interface EditorMessages {
 	offPlan: string;
 	notOnPlan: string;
 	planNorth: string;
+	planNorthHint: string;
+	planRemoved: string;
 	northSet: string;
 	checksTitle: string;
 	allGood: string;
@@ -122,6 +124,8 @@ export interface EditorMessages {
 	shareTitle: string;
 	shareText: string;
 	shareOutdated: string;
+	unpublishTitle: string;
+	unpublishText: string;
 	unpublishFailed: string;
 	done: string;
 	closePreview: string;
@@ -221,11 +225,14 @@ const english: EditorMessages = {
 	addPlan: 'Add map',
 	removePlan: 'Remove map',
 	planFailed: 'The map could not be sent. Choose it again.',
-	planHint: 'Click the map to put this place, or use the buttons.',
+	planHint: 'Tap or click the map to put this place, or use the buttons.',
 	planDot: '{name} on the map. Arrow keys move it.',
-	offPlan: 'Remove place',
+	offPlan: 'Off the map',
 	notOnPlan: '{name} is not on the map yet.',
-	planNorth: 'Set map top',
+	planNorth: 'Align with the map',
+	planNorthHint:
+		'Face the top of the map, then align: visitors see which way they look.',
+	planRemoved: 'Map removed.',
 	northSet: 'This view now points to the top of the map.',
 	checksTitle: 'Before publishing',
 	allGood: 'Nothing to fix.',
@@ -234,7 +241,7 @@ const english: EditorMessages = {
 	advice: 'Advice',
 	issueNoPlace: 'The tour has no place.',
 	issueNoFirst: 'No place starts the visit.',
-	issueUnnamed: 'A place has no name.',
+	issueUnnamed: 'Place {name} has no name.',
 	issueUntitled: '{name}: an info point has no title.',
 	issueMissingTarget: '{name}: an arrow leads nowhere.',
 	issueTooManyPlaces: 'The tour has too many places.',
@@ -256,6 +263,8 @@ const english: EditorMessages = {
 	shareTitle: 'Your tour is online',
 	shareText: 'Send this link to your visitors.',
 	shareOutdated: 'Changes are not online yet: publish again.',
+	unpublishTitle: 'Unpublish the tour?',
+	unpublishText: 'The link will stop working for visitors.',
 	unpublishFailed: 'The tour could not be unpublished. Try again.',
 	done: 'Done',
 	closePreview: 'Close',
@@ -355,11 +364,15 @@ const french: EditorMessages = {
 	addPlan: 'Ajouter un plan',
 	removePlan: 'Retirer le plan',
 	planFailed: 'Le plan n’a pas pu être envoyé. Choisissez-le à nouveau.',
-	planHint: 'Cliquez sur le plan pour placer ce lieu, ou utilisez les boutons.',
+	planHint:
+		'Touchez ou cliquez sur le plan pour placer ce lieu, ou utilisez les boutons.',
 	planDot: '{name} sur le plan. Les flèches le déplacent.',
-	offPlan: 'Retirer',
+	offPlan: 'Retirer du plan',
 	notOnPlan: '{name} n’est pas encore sur le plan.',
-	planNorth: 'Haut du plan',
+	planNorth: 'Orienter sur le plan',
+	planNorthHint:
+		'Regardez vers le haut du plan, puis orientez : le visiteur verra où il regarde.',
+	planRemoved: 'Plan retiré.',
 	northSet: 'Cette vue pointe désormais vers le haut du plan.',
 	checksTitle: 'Avant de publier',
 	allGood: 'Rien à corriger.',
@@ -368,7 +381,7 @@ const french: EditorMessages = {
 	advice: 'Conseil',
 	issueNoPlace: 'La visite n’a aucun lieu.',
 	issueNoFirst: 'Aucun lieu ne commence la visite.',
-	issueUnnamed: 'Un lieu n’a pas de nom.',
+	issueUnnamed: 'Le lieu n° {name} n’a pas de nom.',
 	issueUntitled: '{name} : une info n’a pas de titre.',
 	issueMissingTarget: '{name} : une flèche ne mène nulle part.',
 	issueTooManyPlaces: 'La visite a trop de lieux.',
@@ -391,6 +404,8 @@ const french: EditorMessages = {
 	shareText: 'Envoyez ce lien à vos visiteurs.',
 	shareOutdated:
 		'Les modifications ne sont pas encore en ligne : publiez à nouveau.',
+	unpublishTitle: 'Dépublier la visite ?',
+	unpublishText: 'Le lien ne fonctionnera plus pour les visiteurs.',
 	unpublishFailed: 'La visite n’a pas pu être dépubliée. Réessayez.',
 	done: 'Terminé',
 	closePreview: 'Fermer',

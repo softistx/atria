@@ -8,9 +8,10 @@ import {
 	DropdownMenuTrigger,
 	Icon,
 	IconButton,
+	ResponsiveButton,
 	Spinner,
 } from '@softistx/material/components';
-import { FileInputButton } from '@softistx/material/files/drop';
+import { FileInputButton, useFileDialog } from '@softistx/material/files/drop';
 import { useState } from 'react';
 import { movePlace, removePlace } from '../edits';
 import { labelOf } from '../labels';
@@ -52,6 +53,30 @@ export function AddPhotos({
 			<Icon name="plus" aria-hidden />
 			{text.addPhotos}
 		</FileInputButton>
+	);
+}
+
+/** At the end of the places: its icon alone on a phone. */
+function AddMore({ onFiles }: { onFiles: (files: File[]) => void }) {
+	const { text } = useEditor();
+	const picker = useFileDialog({
+		accept: PHOTO_TYPES,
+		multiple: true,
+		onFiles,
+	});
+	return (
+		<>
+			<ResponsiveButton
+				variant="tonal"
+				size="lg"
+				icon={<Icon name="plus" aria-hidden />}
+				tooltip={text.addPhotos}
+				onClick={picker.open}
+			>
+				{text.addPhotos}
+			</ResponsiveButton>
+			{picker.input}
+		</>
 	);
 }
 
@@ -141,99 +166,107 @@ export function PlacesList(props: PlacesListProps) {
 					))}
 				</ul>
 			) : null}
-			<ol className="atria-ed-list">
-				{tour.places.map((place, index) => {
-					const name = labelOf(place.names, language, language) || text.unnamed;
-					const state = stateOf(place);
-					const kinds = {
-						sphere: text.kindSphere,
-						panorama: text.kindPanorama,
-						flat: text.kindFlat,
-					};
-					return (
-						<li
-							key={place.id}
-							className="atria-ed-place"
-							data-selected={place.id === selected ? '' : undefined}
-							draggable
-							onDragStart={(event) => {
-								event.dataTransfer.effectAllowed = 'move';
-								event.dataTransfer.setData('text/plain', place.id);
-								setDragged(place.id);
-							}}
-							onDragEnd={() => setDragged(null)}
-							onDragOver={(event) => {
-								if (dragged) event.preventDefault();
-							}}
-							onDrop={(event) => {
-								event.preventDefault();
-								if (dragged && dragged !== place.id) move(dragged, index);
-							}}
-						>
-							<button
-								type="button"
-								className="atria-ed-pick"
-								aria-current={place.id === selected ? 'true' : undefined}
-								onClick={() => onSelect(place.id)}
+			<div className="atria-ed-strip">
+				<ol className="atria-ed-list">
+					{tour.places.map((place, index) => {
+						const name =
+							labelOf(place.names, language, language) || text.unnamed;
+						const state = stateOf(place);
+						const kinds = {
+							sphere: text.kindSphere,
+							panorama: text.kindPanorama,
+							flat: text.kindFlat,
+						};
+						return (
+							<li
+								key={place.id}
+								className="atria-ed-place"
+								data-selected={place.id === selected ? '' : undefined}
+								draggable
+								onDragStart={(event) => {
+									event.dataTransfer.effectAllowed = 'move';
+									event.dataTransfer.setData('text/plain', place.id);
+									setDragged(place.id);
+								}}
+								onDragEnd={() => setDragged(null)}
+								onDragOver={(event) => {
+									if (dragged) event.preventDefault();
+								}}
+								onDrop={(event) => {
+									event.preventDefault();
+									if (dragged && dragged !== place.id) move(dragged, index);
+								}}
 							>
-								<Thumbnail photo={shownPhoto(place.photo)} alt="" />
-								<span className="atria-ed-pick-text">
-									<span className="atria-ed-pick-name">{name}</span>
-									<span className="atria-ed-pick-kind">
-										{kinds[place.photo.kind]}
+								<button
+									type="button"
+									className="atria-ed-pick"
+									aria-current={place.id === selected ? 'true' : undefined}
+									onClick={() => onSelect(place.id)}
+								>
+									<Thumbnail photo={shownPhoto(place.photo)} alt="" />
+									<span className="atria-ed-pick-text">
+										<span className="atria-ed-pick-name">{name}</span>
+										<span className="atria-ed-pick-kind">
+											{kinds[place.photo.kind]}
+										</span>
+										<span className="atria-ed-badges">
+											{tour.firstPlaceId === place.id &&
+											tour.places.length > 1 ? (
+												<Badge variant="secondary">{text.startBadge}</Badge>
+											) : null}
+											{state === 'pending' ? (
+												<Badge
+													variant="secondary"
+													icon={<Icon name="clock" aria-hidden />}
+												>
+													{text.preparingBadge}
+												</Badge>
+											) : null}
+											{state === 'failed' ? (
+												<Badge variant="error">{text.prepareFailed}</Badge>
+											) : null}
+										</span>
 									</span>
-									{tour.firstPlaceId === place.id && tour.places.length > 1 ? (
-										<Badge variant="secondary">{text.startBadge}</Badge>
-									) : null}
-									{state === 'pending' ? (
-										<Badge variant="secondary">
-											<Spinner />
-											{text.preparingBadge}
-										</Badge>
-									) : null}
-									{state === 'failed' ? (
-										<Badge variant="error">{text.prepareFailed}</Badge>
-									) : null}
-								</span>
-							</button>
-							<DropdownMenu>
-								<DropdownMenuTrigger asChild>
-									<IconButton
-										variant="ghost"
-										size="lg"
-										aria-label={fill(text.placeActions, name)}
-									>
-										<Icon name="ellipsis-vertical" aria-hidden />
-									</IconButton>
-								</DropdownMenuTrigger>
-								<DropdownMenuContent align="end">
-									<DropdownMenuItem
-										icon={<Icon name="arrow-up" aria-hidden />}
-										disabled={index === 0}
-										onSelect={() => move(place.id, index - 1)}
-									>
-										{text.moveUp}
-									</DropdownMenuItem>
-									<DropdownMenuItem
-										icon={<Icon name="arrow-down" aria-hidden />}
-										disabled={index === tour.places.length - 1}
-										onSelect={() => move(place.id, index + 1)}
-									>
-										{text.moveDown}
-									</DropdownMenuItem>
-									<DropdownMenuItem
-										icon={<Icon name="trash" aria-hidden />}
-										onSelect={() => remove(place.id)}
-									>
-										{text.remove}
-									</DropdownMenuItem>
-								</DropdownMenuContent>
-							</DropdownMenu>
-						</li>
-					);
-				})}
-			</ol>
-			{tour.places.length > 0 ? <AddPhotos onFiles={uploads.add} /> : null}
+								</button>
+								<DropdownMenu>
+									<DropdownMenuTrigger asChild>
+										<IconButton
+											variant="ghost"
+											size="lg"
+											aria-label={fill(text.placeActions, name)}
+										>
+											<Icon name="ellipsis-vertical" aria-hidden />
+										</IconButton>
+									</DropdownMenuTrigger>
+									<DropdownMenuContent align="end">
+										<DropdownMenuItem
+											icon={<Icon name="arrow-up" aria-hidden />}
+											disabled={index === 0}
+											onSelect={() => move(place.id, index - 1)}
+										>
+											{text.moveUp}
+										</DropdownMenuItem>
+										<DropdownMenuItem
+											icon={<Icon name="arrow-down" aria-hidden />}
+											disabled={index === tour.places.length - 1}
+											onSelect={() => move(place.id, index + 1)}
+										>
+											{text.moveDown}
+										</DropdownMenuItem>
+										<DropdownMenuItem
+											icon={<Icon name="trash" aria-hidden />}
+											onSelect={() => remove(place.id)}
+										>
+											{text.remove}
+										</DropdownMenuItem>
+									</DropdownMenuContent>
+								</DropdownMenu>
+							</li>
+						);
+					})}
+				</ol>
+				{tour.places.length > 0 ? <AddMore onFiles={uploads.add} /> : null}
+			</div>
 		</nav>
 	);
 }

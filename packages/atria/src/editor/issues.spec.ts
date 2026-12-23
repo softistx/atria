@@ -52,6 +52,18 @@ describe('editorIssues', () => {
 		});
 	});
 
+	test('tells an unnamed place by its position', () => {
+		const tour = {
+			...draft,
+			places: draft.places.map((one, index) =>
+				index === 1 ? { ...one, names: [] } : one,
+			),
+		};
+		expect(editorIssues(tour, options).map(({ message }) => message)).toContain(
+			'Place 2 has no name.',
+		);
+	});
+
 	test('blocks a tour parseTour refuses, so publishing never says all is well', () => {
 		const tour = {
 			...draft,

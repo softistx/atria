@@ -1,5 +1,5 @@
 import { Alert, Button, Icon } from '@softistx/material/components';
-import type { RefObject } from 'react';
+import { type RefObject, useState } from 'react';
 import type { Place, Tour } from '../types';
 import { useEditor } from './context';
 import { updatePlace } from './items';
@@ -30,7 +30,8 @@ export function PlacePanel({
 		other.links.some((link) => link.to === place.id),
 	);
 	const first = tour.firstPlaceId === place.id;
-	const { yaw, pitch } = place.start;
+	// The panel is keyed by place, so the answer goes with it.
+	const [kept, setKept] = useState(false);
 
 	return (
 		<>
@@ -51,7 +52,7 @@ export function PlacePanel({
 				}
 			/>
 			{several && first ? (
-				<p className="atria-ed-hint">
+				<p className="atria-ed-hint atria-ed-starts">
 					<Icon name="flag" aria-hidden /> {text.startsHere}
 				</p>
 			) : null}
@@ -78,13 +79,14 @@ export function PlacePanel({
 						change((draft) =>
 							updatePlace(draft, place.id, (now) => ({ ...now, start })),
 						);
+						setKept(true);
 					}}
 				>
 					<Icon name="eye" aria-hidden />
 					{text.keepView}
 				</Button>
 				<p className="atria-ed-hint" role="status">
-					{text.viewKept} {Math.round(yaw)}° / {Math.round(pitch)}°
+					{kept ? text.viewKept : null}
 				</p>
 			</section>
 			<PhotoSettings place={place} state={state} onRetry={onRetry} />

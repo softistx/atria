@@ -24,6 +24,7 @@ export interface ShareDialogProps {
 export function ShareDialog(props: ShareDialogProps) {
 	const { published, onUnpublish, onClose } = props;
 	const { text } = useEditor();
+	const [asking, setAsking] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [failed, setFailed] = useState(false);
 
@@ -39,41 +40,80 @@ export function ShareDialog(props: ShareDialogProps) {
 			setBusy(false);
 		}
 	};
+	const keep = () => {
+		setAsking(false);
+		setFailed(false);
+	};
 
 	return (
 		<Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
 			<DialogContent size="sm" className="atria-ed-dialog">
 				<DialogHeader>
-					<DialogTitle>{text.shareTitle}</DialogTitle>
-					<DialogDescription>{text.shareText}</DialogDescription>
+					<DialogTitle>
+						{asking ? text.unpublishTitle : text.shareTitle}
+					</DialogTitle>
+					<DialogDescription>
+						{asking ? text.unpublishText : text.shareText}
+					</DialogDescription>
 				</DialogHeader>
-				<DialogBody>
-					<CopyValue value={published.url} wrap="smart" />
-					{published.outdated ? (
-						<Alert variant="info" description={text.shareOutdated} />
-					) : null}
-					{failed ? (
-						<Alert
-							role="alert"
-							variant="error"
-							description={text.unpublishFailed}
-						/>
-					) : null}
-				</DialogBody>
+				{asking ? (
+					failed ? (
+						<DialogBody>
+							<Alert
+								role="alert"
+								variant="error"
+								description={text.unpublishFailed}
+							/>
+						</DialogBody>
+					) : null
+				) : (
+					<DialogBody>
+						<CopyValue value={published.url} wrap="smart" />
+						{published.outdated ? (
+							<Alert variant="info" description={text.shareOutdated} />
+						) : null}
+					</DialogBody>
+				)}
 				<DialogFooter>
-					{onUnpublish ? (
-						<Button
-							variant="tonal"
-							size="lg"
-							loading={busy}
-							onClick={unpublish}
-						>
-							{text.unpublish}
-						</Button>
-					) : null}
-					<Button variant="filled" size="lg" onClick={onClose}>
-						{text.done}
-					</Button>
+					{asking ? (
+						<>
+							<Button
+								key="keep"
+								variant="tonal"
+								size="lg"
+								disabled={busy}
+								onClick={keep}
+							>
+								{text.cancel}
+							</Button>
+							<Button
+								key="confirm"
+								variant="filled"
+								color="error"
+								size="lg"
+								loading={busy}
+								onClick={unpublish}
+							>
+								{text.unpublish}
+							</Button>
+						</>
+					) : (
+						<>
+							{onUnpublish ? (
+								<Button
+									key="ask"
+									variant="tonal"
+									size="lg"
+									onClick={() => setAsking(true)}
+								>
+									{text.unpublish}
+								</Button>
+							) : null}
+							<Button key="done" variant="filled" size="lg" onClick={onClose}>
+								{text.done}
+							</Button>
+						</>
+					)}
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>

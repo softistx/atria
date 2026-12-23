@@ -6,7 +6,7 @@ import { labelOf } from '../labels';
 import type { Place, Plan, Tour } from '../types';
 import { fill } from '../viewer/messages';
 import { useEditor } from './context';
-import { updatePlace } from './items';
+import { removePlan, restorePlan, updatePlace } from './items';
 import { Nudge } from './nudge';
 import { PHOTO_TYPES } from './photo-types';
 import type { StageHandle } from './stage';
@@ -30,7 +30,7 @@ export interface PlanFieldProps {
 
 /** The floor plan, the place's dot on it and which way the map's top is. */
 export function PlanField({ tour, place, stage, upload }: PlanFieldProps) {
-	const { text, language, change } = useEditor();
+	const { text, language, change, latest, offerUndo } = useEditor();
 	const id = useId();
 	const [busy, setBusy] = useState(false);
 	const [failed, setFailed] = useState(false);
@@ -61,6 +61,11 @@ export function PlanField({ tour, place, stage, upload }: PlanFieldProps) {
 	const nudge = (x: number, y: number) => {
 		const at = place.planPosition ?? { x: 0.5, y: 0.5 };
 		put({ x: at.x + x * PLAN_STEP, y: at.y - y * PLAN_STEP });
+	};
+	const remove = () => {
+		const before = latest.current;
+		change(removePlan);
+		offerUndo(text.planRemoved, (draft) => restorePlan(draft, before));
 	};
 	const follow = (event: PointerEvent<HTMLElement>) => {
 		const box = event.currentTarget.getBoundingClientRect();
@@ -138,6 +143,7 @@ export function PlanField({ tour, place, stage, upload }: PlanFieldProps) {
 						onNudge={nudge}
 						onCentre={() => put({ x: 0.5, y: 0.5 })}
 					/>
+					<p className="atria-ed-hint">{text.planNorthHint}</p>
 					<Button
 						variant="tonal"
 						size="lg"
@@ -157,11 +163,7 @@ export function PlanField({ tour, place, stage, upload }: PlanFieldProps) {
 							{text.northSet}
 						</p>
 					)}
-					<Button
-						variant="tonal"
-						size="lg"
-						onClick={() => change(({ plan: _gone, ...draft }) => draft)}
-					>
+					<Button variant="tonal" size="lg" onClick={remove}>
 						<Icon name="trash" aria-hidden />
 						{text.removePlan}
 					</Button>
