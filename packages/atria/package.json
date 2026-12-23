@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/atria",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "360° virtual tours for React: a viewer, an editor and the server-side photo preparation that burns the blurs in",
 	"license": "MIT",
 	"type": "module",
