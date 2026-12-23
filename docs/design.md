@@ -73,7 +73,7 @@ type PublicTour = /* Tour, firstPlaceId required, no `blurs` and no `blurKey` */
   plan or image URL is `http(s)` or a path starting with a single `/`; a
   placeholder is a `data:image/` URL of a PNG, JPEG, WebP, GIF or AVIF (never
   SVG) of at most 65,536 characters. A label holds at most 5,000 characters, an
-  id or a language 200, a URL 4,096.
+  id or a language 200, a URL 4,096, a `blurKey` 65,536.
 - `parseTour` copies the known fields only. An optional field is left out, never
   `null`. It refuses an id used twice (places among themselves; arrows, info
   points and blurs together within a place), a language twice in one list, a
@@ -193,7 +193,8 @@ field per language, no native control.
   rested. A change of kind or field of view is written as a `blurKey` that no
   set of blurs has, so the draft keeps the state across a reload.
 - A late answer of `upload`, `uploadPlan` or `prepare` is dropped when the
-  editor unmounted or was given another tour meanwhile.
+  editor unmounted or was given another tour meanwhile. A removal is no longer
+  offered to undo once the app gives another tour.
 - The plan and information pictures are sent as chosen, metadata included: the
   app re-encodes them before it publishes them.
 - The preview is `TourViewer` fed with `toPublicTour`, so it opens only on a

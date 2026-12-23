@@ -2,7 +2,7 @@ import { EmptyState } from '@softistx/material/components';
 import { useEffect, useRef, useState } from 'react';
 import { resolveLimits } from '../limits';
 import { toPublicTour } from '../publish/public-tour';
-import type { PublicTour, Tour } from '../types';
+import type { PublicTour } from '../types';
 import { useLanguage } from '../viewer/use-language';
 import { addItem } from './add-item';
 import { ChecksDialog } from './checks-dialog';
@@ -33,6 +33,7 @@ import { useDraft } from './use-draft';
 import { useLinkDrafts } from './use-link-drafts';
 import { usePlanUpload } from './use-plan-upload';
 import { usePreparation } from './use-preparation';
+import { useUndo } from './use-undo';
 import { useUploads } from './use-uploads';
 
 const TEXT_LANGUAGES = ['fr', 'en'];
@@ -41,13 +42,6 @@ type Open =
 	| { kind: 'checks' | 'publish' | 'share' }
 	| { kind: 'preview'; tour: PublicTour }
 	| null;
-
-interface Undo {
-	message: string;
-	run: (tour: Tour) => Tour;
-	/** What takes the focus when what was removed held it. */
-	focus?: string;
-}
 
 /** Makes and changes a virtual tour: its photos, arrows, infos and blurs. */
 export function TourEditor(props: TourEditorProps) {
@@ -59,7 +53,7 @@ export function TourEditor(props: TourEditorProps) {
 	const [placeId, setPlaceId] = useState<string>();
 	const [selection, setSelection] = useState<Selection | null>(null);
 	const [open, setOpen] = useState<Open>(null);
-	const [undo, setUndo] = useState<Undo | null>(null);
+	const [undo, offerUndo, dropUndo] = useUndo(mark);
 	const stage = useRef<StageHandle>(null);
 	const root = useRef<HTMLElement>(null);
 	const linkDrafts = useLinkDrafts();
@@ -101,7 +95,7 @@ export function TourEditor(props: TourEditorProps) {
 		limits,
 		latest,
 		change,
-		offerUndo: (message, run) => setUndo({ message, run }),
+		offerUndo: (message, run) => offerUndo({ message, run }),
 		linkDrafts,
 	};
 	const place =
@@ -127,7 +121,7 @@ export function TourEditor(props: TourEditorProps) {
 		const before = latest.current;
 		change((draft) => removeItem(draft, place.id, at));
 		setSelection(null);
-		setUndo({
+		offerUndo({
 			message: text.itemRemoved,
 			run: (draft) => restoreItem(draft, place.id, at, before),
 			focus: '.atria-ed-view[tabindex="0"]',
@@ -249,9 +243,9 @@ export function TourEditor(props: TourEditorProps) {
 						message={undo.message}
 						onUndo={() => {
 							change(undo.run);
-							setUndo(null);
+							dropUndo();
 						}}
-						onDismiss={() => setUndo(null)}
+						onDismiss={dropUndo}
 					/>
 				) : null}
 				{open?.kind === 'checks' ? (
