@@ -71,3 +71,35 @@ Install it. In a container, install inside the image, so the native binary
 matches its system; the reason in brackets says what failed. Nothing is
 produced, so no clear photo can slip through.
 
+## `This photo could not be loaded.`
+
+The viewer shows this with a Retry button when no variant of a place's photo
+loads. Open the variant's `url` in the browser: a 404, an expired address or a
+missing authorization is the usual cause. From another origin, the answer needs
+`Access-Control-Allow-Origin`, else the browser refuses the image to WebGL.
+
+## `This device cannot show the 360° view. Here are the places.`
+
+The browser gave no WebGL context, or lost it: hardware acceleration is off, the
+device blocks WebGL, or the graphics process restarted. The gallery is the
+intended fallback; the view returns by itself if the context does.
+
+## The viewer is only 24rem high
+
+It fills its parent, and never goes below 24rem. Give the parent a height:
+
+```tsx
+<div style={{ height: '70svh' }}>
+	<TourViewer tour={tour} />
+</div>
+```
+
+## The photo stays grey and the console says `Refused to load the image 'data:...'`
+
+The Content-Security-Policy refuses the photo's placeholder. Add `data:` to
+`img-src`.
+
+## The icons are blank
+
+The viewer draws material's icons: serve the Font Awesome sprites and set
+`IconSpritesProvider`'s `base` to their address.

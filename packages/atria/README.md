@@ -90,6 +90,22 @@ Types: `PhotoInfo`, `InspectOptions`, `PhotoFormat`, `PreparePhotoOptions`,
 `PreparedPhoto`, `PreparedVariant`. See
 [the guide](docs/guide/server.md) for an upload handler and the memory needed.
 
+### `@softistx/atria/viewer`
+
+The visitor's side. Needs `@softistx/material` and React, and
+`@softistx/atria/styles.css`.
+
+```tsx
+import { TourViewer } from '@softistx/atria/viewer';
+
+<div style={{ height: '70svh' }}>
+	<TourViewer tour={visitorTour} language="fr" />
+</div>;
+```
+
+Keyboard and screen reader use, a gallery without WebGL, server rendering and a
+strict CSP: see [the viewer guide](docs/guide/viewer.md).
+
 ## Traps
 
 - `toPublicTour` checks that `blurKey` matches, not the pixels. Only set

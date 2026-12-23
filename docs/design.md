@@ -153,8 +153,12 @@ authorization. Only burnt variants may be public.
 
 ## Viewer
 
-- Shows the placeholder, the smallest variant, then the largest one the device
-  and its `MAX_TEXTURE_SIZE` can take.
+- Shows the placeholder, the smallest variant, then the one the view's size and
+  the device pixel ratio ask for, within its `MAX_TEXTURE_SIZE`.
+- In a page (`embedded`, the default) a vertical swipe and the wheel scroll the
+  page; Ctrl or ⌘ and the wheel zoom. Full screen takes every gesture.
+- three.js is loaded by a dynamic import, in the browser only. The build emits
+  no preload runtime: its URLs break once an app bundles the package again.
 - Drag, pinch, wheel; arrow keys, `+` and `-`; every arrow and info point is a
   real button in the DOM, reachable with Tab, at least 44 px.
 - No idle rotation. With `prefers-reduced-motion`, moves are immediate.
