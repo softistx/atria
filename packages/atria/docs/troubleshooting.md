@@ -15,7 +15,7 @@ single `/`, an empty `variants` list or one not listed smallest first, an id or
 a language used twice.
 
 Values also have a largest size, and the message names it: a label holds at most
-5,000 characters, an id or a language 200, a URL 4,096. A URL holds no space,
+5,000 characters, an id or a language 200, a URL 4,096, a `blurKey` 65,536. A URL holds no space,
 control character or backslash. A placeholder is a `data:image/` URL of a PNG,
 JPEG, WebP, GIF or AVIF, never SVG, of at most 65,536 characters.
 

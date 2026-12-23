@@ -250,7 +250,8 @@ JPEG, PNG or WebP. One photo is prepared at a time per process, and at most 16
 run or wait: the next is refused with `busy`.
 
 `parseTour` also caps what it reads: a label at 5,000 characters, an id or a
-language at 200, a URL at 4,096, a placeholder at 65,536 (raster types only).
+language at 200, a URL at 4,096, a `blurKey` at 65,536, a placeholder at 65,536
+(raster types only).
 
 ## Traps
 
@@ -421,8 +422,9 @@ be published; otherwise it lists what is missing.
 Every drag has another way. On the photo, a focused arrow, information point or
 blur moves with the arrow keys and is removed with Delete; its panel has move
 buttons and "put at the middle of the view". Places are reordered from their
-menu, and the plan's dot has move buttons. Removals can be undone, the floor plan's
-included: removing it also takes the places off it. Unpublishing asks first.
+menu, and the plan's dot has move buttons. Removals can be undone, the floor
+plan's included: removing it also takes the places off it. The offer to undo
+goes once the app gives the editor another tour. Unpublishing asks first.
 
 Without WebGL the photo cannot be shown; names, texts, order and publishing
 still work.
@@ -1030,7 +1032,7 @@ single `/`, an empty `variants` list or one not listed smallest first, an id or
 a language used twice.
 
 Values also have a largest size, and the message names it: a label holds at most
-5,000 characters, an id or a language 200, a URL 4,096. A URL holds no space,
+5,000 characters, an id or a language 200, a URL 4,096, a `blurKey` 65,536. A URL holds no space,
 control character or backslash. A placeholder is a `data:image/` URL of a PNG,
 JPEG, WebP, GIF or AVIF, never SVG, of at most 65,536 characters.
 

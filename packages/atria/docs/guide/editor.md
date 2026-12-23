@@ -139,8 +139,9 @@ be published; otherwise it lists what is missing.
 Every drag has another way. On the photo, a focused arrow, information point or
 blur moves with the arrow keys and is removed with Delete; its panel has move
 buttons and "put at the middle of the view". Places are reordered from their
-menu, and the plan's dot has move buttons. Removals can be undone, the floor plan's
-included: removing it also takes the places off it. Unpublishing asks first.
+menu, and the plan's dot has move buttons. Removals can be undone, the floor
+plan's included: removing it also takes the places off it. The offer to undo
+goes once the app gives the editor another tour. Unpublishing asks first.
 
 Without WebGL the photo cannot be shown; names, texts, order and publishing
 still work.

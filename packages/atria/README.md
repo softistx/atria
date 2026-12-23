@@ -244,7 +244,8 @@ JPEG, PNG or WebP. One photo is prepared at a time per process, and at most 16
 run or wait: the next is refused with `busy`.
 
 `parseTour` also caps what it reads: a label at 5,000 characters, an id or a
-language at 200, a URL at 4,096, a placeholder at 65,536 (raster types only).
+language at 200, a URL at 4,096, a `blurKey` at 65,536, a placeholder at 65,536
+(raster types only).
 
 ## Traps
 
