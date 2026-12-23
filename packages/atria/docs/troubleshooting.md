@@ -41,6 +41,36 @@ Code `duplicate-id`. Make ids with `crypto.randomUUID()`.
 Code `limit-reached`. The tour or place is full. Remove an item, or pass higher
 `limits` to the edit, to `publishIssues` and to `toPublicTour`.
 
+## `Unsupported photo: send a JPEG, PNG or WebP file`
+
+Code `unsupported-photo`. `inspectPhoto` or `preparePhoto` got another type:
+SVG, GIF, HEIC, AVIF or no image at all. Convert it first; phones can be set to
+take JPEG.
+
+## `Damaged photo: the file is cut short or does not decode, send it again`
+
+Code `damaged-photo`. An upload stopped half way, or the file is broken. Send it
+again, or export it anew.
+
+## `Photo too large: send at most ...`
+
+Code `photo-too-large`. Over `maxPhotoBytes`, over `maxPhotoPixels`, or a side
+over 32767 pixels, all checked before decoding. Send a smaller file, or pass
+higher `limits` if your server has the memory.
+
+## `Invalid photo options: ...`
+
+Code `invalid-photo-options`. `preparePhoto` was given fields of view its kind
+does not allow, an empty or negative `widths` list, or a blur without a size.
+The message names the value.
+
+## `` Canvas missing: install it with `bun add @napi-rs/canvas` to burn blurs in (...) ``
+
+Code `canvas-missing`. The photo has blurs and `@napi-rs/canvas` does not load.
+Install it. In a container, install inside the image, so the native binary
+matches its system; the reason in brackets says what failed. Nothing is
+produced, so no clear photo can slip through.
+
 ## `This photo could not be loaded.`
 
 The viewer shows this with a Retry button when no variant of a place's photo

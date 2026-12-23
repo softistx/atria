@@ -132,17 +132,21 @@ authorization. Only burnt variants may be public.
 
 ## Photo preparation
 
-- `inspectPhoto(bytes)` reads the header only: size, `kind`, fields of view.
-  Width ÷ height of about 2 is a sphere; more is a panorama
-  (`vfov` 55, `hfov` = min(340, 55 × ratio)); anything else is flat (`hfov` 75).
-  The person can correct the kind.
-- `preparePhoto(bytes, { kind, blurs, widths })` checks the byte and pixel limits
+- `inspectPhoto(bytes)` reads the header only: size, format, `kind`, fields of
+  view. JPEG, PNG and WebP are taken. Width ÷ height from 1.9 to 2.1 is a
+  sphere; more is a panorama (`vfov` 55, `hfov` = min(340, 55 × ratio));
+  anything else is flat (`hfov` 75, `vfov` from the shape). The person can
+  correct the kind and the fields of view, which `preparePhoto` then takes.
+- `preparePhoto(bytes, { kind, hfov, vfov, centerPitch, blurs, widths })` checks the byte and pixel limits
   before decoding, applies the EXIF orientation, resizes, burns the blurs,
   writes WebP variants and a placeholder. Every byte is re-encoded, so GPS and
-  other metadata are gone.
-- A blur is a **pixelation** (the area averaged to at most 8 × 8 cells, then
-  scaled up), applied once on the largest variant, before the smaller ones are
-  made. It cannot be undone from the file.
+  other metadata are gone. It returns the bytes of each variant; the app stores
+  them and gives them their URLs.
+- A blur is a **pixelation** (the area, with a margin of 16 pixels, averaged to
+  at most 8 × 8 cells), applied once on the largest variant, before the smaller
+  ones and the placeholder are made. It cannot be undone from the file.
+- `blurKey` names the blurs only. A change of kind or field of view moves them
+  on the photo, so the app prepares the photo again then too.
 - An area on a sphere widens by `1 / cos(pitch)` and may cross the seam.
 - Photos are prepared one at a time in a process. The guide states the memory it
   needs.

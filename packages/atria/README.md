@@ -66,6 +66,30 @@ const both = addReturnLink(linked, 'hall', id ?? '', { id: crypto.randomUUID() }
 The return arrow is put behind the other place's start view: let the person
 check it.
 
+### `@softistx/atria/server`
+
+Photo preparation, on Bun. Burning blurs needs the optional peer
+`@napi-rs/canvas` (`bun add @napi-rs/canvas`).
+
+```ts
+import { inspectPhoto, preparePhoto } from '@softistx/atria/server';
+
+const info = await inspectPhoto(original); // header only
+const { variants, placeholder, blurKey } = await preparePhoto(original, {
+	blurs: place.blurs,
+});
+```
+
+| Export | What it does |
+| --- | --- |
+| `inspectPhoto(bytes, { limits })` | size, format, kind and fields of view; refuses too large, cut short or unsupported files |
+| `preparePhoto(bytes, options)` | oriented WebP variants and a placeholder, blurs pixelated in, metadata gone |
+| `DEFAULT_WIDTHS` | 1024, 2048, 4096, 6144 |
+
+Types: `PhotoInfo`, `InspectOptions`, `PhotoFormat`, `PreparePhotoOptions`,
+`PreparedPhoto`, `PreparedVariant`. See
+[the guide](docs/guide/server.md) for an upload handler and the memory needed.
+
 ### `@softistx/atria/viewer`
 
 The visitor's side. Needs `@softistx/material` and React, and
@@ -90,5 +114,7 @@ strict CSP: see [the viewer guide](docs/guide/viewer.md).
   show faces.
 - `parseTour` refuses `null` for an optional field: leave the field out before
   parsing data that stores `null`.
+- Keep the original private and prepare from it again when the blurs, the kind
+  or a field of view change.
 - Pass the same `limits` to `publishIssues` and `toPublicTour`.
 - Errors are listed in [troubleshooting](docs/troubleshooting.md).
