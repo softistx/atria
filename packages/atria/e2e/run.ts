@@ -2,12 +2,16 @@
  * Opens the built stories in Chromium behind the strict CSP, checks the
  * viewer's behaviour and, with a folder, captures it at 360 and 1440 px.
  *
- *   bun run build-storybook && bun run e2e [captures-dir]
+ *   bun run build-storybook && bun run e2e [--editor] [captures-dir]
+ *
+ * `--editor` checks the editor alone.
  */
 import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { behaviours } from './behaviours';
 import { captures } from './captures';
+import { editor } from './editor';
+import { editorCaptures } from './editor-captures';
 import { serveStrict } from './serve';
 import { LAUNCH } from './watch';
 
@@ -19,15 +23,20 @@ const check = (ok: boolean, label: string) => {
 	console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}`);
 	if (!ok) failures.push(label);
 };
+const args = Bun.argv.slice(2);
+const editorOnly = args.includes('--editor');
+const out = args.find((arg) => !arg.startsWith('--'));
+const suites = editorOnly ? [editor] : [behaviours, editor];
 try {
-	try {
-		await behaviours(browser, server.url, check);
-	} catch (error) {
-		console.error(error);
-		failures.push('behaviours stopped');
-	}
-	const out = Bun.argv[2];
-	if (out) await captures(browser, server.url, out);
+	for (const suite of suites)
+		try {
+			await suite(browser, server.url, check);
+		} catch (error) {
+			console.error(error);
+			failures.push(`${suite.name} stopped`);
+		}
+	if (out && !editorOnly) await captures(browser, server.url, out);
+	if (out) await editorCaptures(browser, server.url, out);
 } finally {
 	await browser.close();
 	await server.stop();

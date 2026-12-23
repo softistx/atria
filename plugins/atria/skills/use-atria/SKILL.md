@@ -36,4 +36,7 @@ docs.
 - Originals are private. A public page receives `toPublicTour(tour)` only.
 - The photos of a published tour are prepared again from the originals, with
   the blurs burnt in.
+- `TourEditor` is controlled: save what `onChange` gives. `upload` answers an
+  unblurred photo; `prepare(place)` answers one whose `blurKey` is
+  `blurKeyOf(place.blurs)` (`docs/guide/editor.md`).
 - The app owns storage, access, the share link and the counters.

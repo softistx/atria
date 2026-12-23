@@ -1,5 +1,5 @@
 /**
- * Checks the built viewer:
+ * Checks the built viewer and editor:
  *   - `three` is only in a chunk loaded by `import()`, under 200 KB gzip;
  *   - no declaration names `three`;
  *   - no preload runtime, whose URLs break once a consumer bundles again.
@@ -36,6 +36,11 @@ const viewer = await graph(join(dist, 'viewer/index.js'));
 for (const file of viewer.eager)
 	if ((await Bun.file(file).text()).includes('WebGLRenderer'))
 		failures.push(`three is loaded eagerly, by ${file}`);
+
+// The editor shares the viewer's parts and must not pull three in either.
+for (const file of (await graph(join(dist, 'editor/index.js'))).eager)
+	if ((await Bun.file(file).text()).includes('WebGLRenderer'))
+		failures.push(`three is loaded eagerly by the editor, in ${file}`);
 
 let size = 0;
 for (const entry of viewer.lazy)
