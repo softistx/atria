@@ -14,12 +14,18 @@ or `https:`, a photo URL that is neither `http(s)` nor a path starting with a
 single `/`, an empty `variants` list or one not listed smallest first, an id or
 a language used twice.
 
+Values also have a largest size, and the message names it: a label holds at most
+5,000 characters, an id or a language 200, a URL 4,096. A URL holds no space,
+control character or backslash. A placeholder is a `data:image/` URL of a PNG,
+JPEG, WebP, GIF or AVIF, never SVG, of at most 65,536 characters.
+
 ## `Photo not burnt: prepare the photo of place "<id>" again with its blurs`
 
-Code `photo-not-burnt`. The photo's `blurKey` is not the one of the place's
-blurs and of the photo's `kind`, `hfov`, `vfov` and `centerPitch`: one of them
-changed since the photo was prepared, or the key is marked `'stale'` (the editor
-does that when the geometry changes, with or without blurs). Prepare the photo
+Code `photo-not-burnt`. The place has blurs and the photo's `blurKey` is not
+`blurKeyOf(blurs, photo)`: a blur, the `kind`, `hfov`, `vfov` or `centerPitch`
+changed since the photo was prepared. Or the key is marked `'stale'`, which is
+always refused (the editor marks it when the geometry changes, with or without
+blurs). Prepare the photo
 again from the original with the current blurs and geometry, and store what
 `preparePhoto` returns, `blurKey` included.
 
@@ -110,12 +116,41 @@ Code `invalid-photo-options`. Leave `widths` out to take `DEFAULT_WIDTHS`.
 
 Code `invalid-photo-options`. Drop the blur, or give it a size.
 
-## `` Canvas missing: install it with `bun add @napi-rs/canvas` to burn blurs in (...) ``
+## `` Canvas missing: install it with `bun add @napi-rs/canvas` to burn blurs in ``
 
 Code `canvas-missing`. The photo has blurs and `@napi-rs/canvas` does not load.
 Install it. In a container, install inside the image, so the native binary
-matches its system; the reason in brackets says what failed. Nothing is
+matches its system. `error.cause` holds what the loader said; log it on the
+server, and do not send it to a client, as it may name a path. Nothing is
 produced, so no clear photo can slip through.
+
+## `Busy: too many photos are waiting to be prepared`
+
+Code `busy`. `preparePhoto` already holds 16 photos, running or waiting, in this
+process. Nothing is wrong with this one. Answer 503 and let the client retry:
+
+```ts
+import { AtriaError } from '@softistx/atria';
+
+export function refusal(error: unknown): Response {
+	if (!(error instanceof AtriaError)) throw error;
+	const { code } = error;
+	if (code !== 'busy') return Response.json({ code }, { status: 422 });
+	return Response.json(
+		{ code },
+		{ status: 503, headers: { 'Retry-After': '30' } },
+	);
+}
+```
+
+The editor offers Retry for an upload refused this way.
+
+## `A link typed in “<place>” is not an address: correct or empty it.`
+
+The editor lists this among what blocks publishing: the text typed as an
+information point's link is not an `http:` or `https:` URL, so the draft does not
+hold it. Correct it, or empty the field. It is the editor's own check:
+`publishIssues` has no code for it.
 
 ## `A photo has at least one variant.`
 

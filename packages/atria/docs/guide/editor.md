@@ -63,7 +63,8 @@ Files go to `upload` one at a time. A file over `limits.maxPhotoBytes`, or over
 the number of places left, is refused before it is sent. A rejected upload stays
 listed with its reason, and the others go on. Reject with an `AtriaError` (or any
 error with its `code`: `photo-too-large`, `unsupported-photo`,
-`damaged-photo`) and the editor words it; any other error offers Retry.
+`damaged-photo`) and the editor words it; any other error, `busy` included,
+offers Retry.
 
 `upload` answers a `Photo` made from the private original, with no blur: the
 geometry, the `variants` with their URLs, the `placeholder` and the `blurKey`
@@ -87,6 +88,9 @@ export const Editor = ({ id, tour, ...calls }: Calls & { id: string; tour: Tour 
 ```
 
 `id` is your app's own id for the tour.
+
+A late answer of `upload`, `uploadPlan` or `prepare` is dropped when the editor
+was unmounted or given another tour meanwhile.
 
 ## Preparing again
 
@@ -120,7 +124,9 @@ the editor says so and publishing is blocked. The state is in the draft
 ## Publishing
 
 Every error `publishIssues` finds, and every photo still sending or preparing,
-blocks publishing and is listed with a button to the place to fix. The person
+blocks publishing and is listed with a button to the place to fix. So does a
+link typed in an information point that is not an `http:` or `https:` address:
+the draft does not hold it, and the person corrects or empties it. The person
 must tick that faces and number plates are hidden. `onPublish` receives the
 draft. Turn it into the visitor's copy on the server, and do not trust the
 browser's photos: follow [publishing safely](publishing-safely.md).

@@ -77,6 +77,8 @@ export function Visit({ tour }: { tour: PublicTour }) {
 The viewer records nothing and sets no cookie: count visits from `onEvent` if
 you want them.
 
+A tour without any place renders nothing: show your own empty state instead.
+
 ## In a page or on the whole screen
 
 With `embedded` (the default), a vertical swipe on a phone and the mouse wheel
@@ -97,8 +99,9 @@ The viewer shows the places as pictures, with the same information points and
 links. It does the same when the graphics context is lost, and returns to the
 360° view when it comes back.
 
-In the gallery, `place-seen` is sent each time a link is followed, and the
-action button reports the place the visit started on.
+In the gallery, following a link makes that place the current one: `place-seen`
+is sent once per change, and the action button reports the place shown. An
+action pressed in an information point's panel reports the place of that point.
 
 ## Server rendering
 

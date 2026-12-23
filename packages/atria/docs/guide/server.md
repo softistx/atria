@@ -43,7 +43,9 @@ export async function upload(request: Request): Promise<Response> {
 		return Response.json(await prepare(key, []));
 	} catch (error) {
 		if (!(error instanceof AtriaError)) throw error;
-		return Response.json({ code: error.code }, { status: 422 });
+		// `busy`: too many photos already wait, so the client tries again.
+		const status = error.code === 'busy' ? 503 : 422;
+		return Response.json({ code: error.code }, { status });
 	}
 }
 
@@ -139,8 +141,10 @@ partly visible. Check the preview.
 
 ## Memory and time
 
-One photo at a time per process: other calls wait their turn. Run one
-preparing process per machine, or count the figures below for each.
+One photo at a time per process: other calls wait their turn. At most 16 photos
+run or wait; the next call is refused at once with an `AtriaError` of code
+`busy`. Answer it with a 503 and a `Retry-After` header. Run one preparing
+process per machine, or count the figures below for each.
 
 Peak resident memory of the whole process, for a 12000 × 6000 sphere (JPEG),
 widths 1024, 2048 and the top one, measured in a Linux container

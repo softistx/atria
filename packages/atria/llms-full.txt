@@ -191,7 +191,7 @@ Save `draft` yourself: the editor does not. See
 | `parseTour(value)` | unknown data to a `Tour` holding known fields only |
 | `publishIssues(tour, { language, limits })` | errors and warnings, with place and item ids |
 | `toPublicTour(tour, { language, limits })` | the visitor's copy, without blurs |
-| `blurKeyOf` | the key a photo burnt with its blurs and geometry carries |
+| `blurKeyOf(blurs, geometry)` | the key a photo burnt with its blurs and geometry carries |
 | `labelOf(labels, language, fallback)` | the text to show; `''` when none is written |
 | `hasLabel(labels, language?)` | whether a text is written |
 | `directionToPhoto(photo, direction)` | `{ u, v }` on the photo (`v` down), or `null` |
@@ -246,7 +246,11 @@ Types: `PhotoInfo`, `InspectOptions`, `PhotoFormat`, `PreparePhotoOptions`,
 | `maxBlursPerPlace` | 20 |
 
 Pass your own as `limits`. A photo side may not pass 32 767 pixels. Photos are
-JPEG, PNG or WebP. One photo is prepared at a time per process.
+JPEG, PNG or WebP. One photo is prepared at a time per process, and at most 16
+run or wait: the next is refused with `busy`.
+
+`parseTour` also caps what it reads: a label at 5,000 characters, an id or a
+language at 200, a URL at 4,096, a placeholder at 65,536 (raster types only).
 
 ## Traps
 
@@ -341,7 +345,8 @@ Files go to `upload` one at a time. A file over `limits.maxPhotoBytes`, or over
 the number of places left, is refused before it is sent. A rejected upload stays
 listed with its reason, and the others go on. Reject with an `AtriaError` (or any
 error with its `code`: `photo-too-large`, `unsupported-photo`,
-`damaged-photo`) and the editor words it; any other error offers Retry.
+`damaged-photo`) and the editor words it; any other error, `busy` included,
+offers Retry.
 
 `upload` answers a `Photo` made from the private original, with no blur: the
 geometry, the `variants` with their URLs, the `placeholder` and the `blurKey`
@@ -365,6 +370,9 @@ export const Editor = ({ id, tour, ...calls }: Calls & { id: string; tour: Tour 
 ```
 
 `id` is your app's own id for the tour.
+
+A late answer of `upload`, `uploadPlan` or `prepare` is dropped when the editor
+was unmounted or given another tour meanwhile.
 
 ## Preparing again
 
@@ -398,7 +406,9 @@ the editor says so and publishing is blocked. The state is in the draft
 ## Publishing
 
 Every error `publishIssues` finds, and every photo still sending or preparing,
-blocks publishing and is listed with a button to the place to fix. The person
+blocks publishing and is listed with a button to the place to fix. So does a
+link typed in an information point that is not an `http:` or `https:` address:
+the draft does not hold it, and the person corrects or empties it. The person
 must tick that faces and number plates are hidden. `onPublish` receives the
 draft. Turn it into the visitor's copy on the server, and do not trust the
 browser's photos: follow [publishing safely](publishing-safely.md).
@@ -505,7 +515,15 @@ export async function upload(
 		return Response.json(await prepare(tourId, originalKey, []));
 	} catch (error) {
 		if (!(error instanceof AtriaError)) throw error;
-		return Response.json({ code: error.code }, { status: 422 });
+		const { code } = error;
+		// Too many photos already wait: nothing is wrong with this one.
+		if (code === 'busy') {
+			return Response.json(
+				{ code },
+				{ status: 503, headers: { 'Retry-After': '30' } },
+			);
+		}
+		return Response.json({ code }, { status: 422 });
 	}
 }
 ```
@@ -517,6 +535,10 @@ not to visitors (see below).
 Bound the upload route. `inspectPhoto` checks `maxPhotoBytes`, but only once
 you hold the bytes, so set a request body limit (for `Bun.serve`,
 `maxRequestBodySize`) and a rate limit.
+
+`preparePhoto` holds at most 16 photos, running or waiting, in one process. The
+next call is refused at once with an `AtriaError` of code `busy`: answer 503 and
+let the client retry. Your `prepare` route can meet it too.
 
 ## When to prepare again
 
@@ -657,9 +679,10 @@ keeps it until it expires.
 Plan for 540 to 675 MB of peak memory to prepare one large sphere at the default
 widths, and about 455 MB with a top width of 4096: see
 [the measurements](server.md#memory-and-time). `preparePhoto` runs one photo at
-a time per process. Calls that wait still hold their bytes, so bound how many
-uploads you accept at once. Run one preparing process per machine, or count the
-figure for each.
+a time per process. Calls that wait still hold their bytes: at most 16 photos
+run or wait, and the next is refused with `busy`. Sixteen large originals still
+take memory, so keep the request body limit and the rate limit. Run one
+preparing process per machine, or count the figure for each.
 
 ## Counting visits
 
@@ -680,9 +703,10 @@ export const Visit = ({ tour }: { tour: PublicTour }) => (
 ```
 
 On the server, accept only ids the published tour holds, and rate-limit the
-route. Without WebGL the viewer shows a gallery: there `place-seen` is sent each
-time a link is followed, and `action-pressed` carries the place the visit
-started on.
+route. Without WebGL the viewer shows a gallery: following a link there makes
+that place the current one, so `place-seen` is sent once per change.
+`action-pressed` carries the place shown, or, from an information point's panel,
+the place of that point.
 
 # @softistx/atria — Preparing photos on the server
 
@@ -733,7 +757,9 @@ export async function upload(request: Request): Promise<Response> {
 		return Response.json(await prepare(key, []));
 	} catch (error) {
 		if (!(error instanceof AtriaError)) throw error;
-		return Response.json({ code: error.code }, { status: 422 });
+		// `busy`: too many photos already wait, so the client tries again.
+		const status = error.code === 'busy' ? 503 : 422;
+		return Response.json({ code: error.code }, { status });
 	}
 }
 
@@ -829,8 +855,10 @@ partly visible. Check the preview.
 
 ## Memory and time
 
-One photo at a time per process: other calls wait their turn. Run one
-preparing process per machine, or count the figures below for each.
+One photo at a time per process: other calls wait their turn. At most 16 photos
+run or wait; the next call is refused at once with an `AtriaError` of code
+`busy`. Answer it with a 503 and a `Retry-After` header. Run one preparing
+process per machine, or count the figures below for each.
 
 Peak resident memory of the whole process, for a 12000 × 6000 sphere (JPEG),
 widths 1024, 2048 and the top one, measured in a Linux container
@@ -939,6 +967,8 @@ export function Visit({ tour }: { tour: PublicTour }) {
 The viewer records nothing and sets no cookie: count visits from `onEvent` if
 you want them.
 
+A tour without any place renders nothing: show your own empty state instead.
+
 ## In a page or on the whole screen
 
 With `embedded` (the default), a vertical swipe on a phone and the mouse wheel
@@ -959,8 +989,9 @@ The viewer shows the places as pictures, with the same information points and
 links. It does the same when the graphics context is lost, and returns to the
 360° view when it comes back.
 
-In the gallery, `place-seen` is sent each time a link is followed, and the
-action button reports the place the visit started on.
+In the gallery, following a link makes that place the current one: `place-seen`
+is sent once per change, and the action button reports the place shown. An
+action pressed in an information point's panel reports the place of that point.
 
 ## Server rendering
 
@@ -998,12 +1029,18 @@ or `https:`, a photo URL that is neither `http(s)` nor a path starting with a
 single `/`, an empty `variants` list or one not listed smallest first, an id or
 a language used twice.
 
+Values also have a largest size, and the message names it: a label holds at most
+5,000 characters, an id or a language 200, a URL 4,096. A URL holds no space,
+control character or backslash. A placeholder is a `data:image/` URL of a PNG,
+JPEG, WebP, GIF or AVIF, never SVG, of at most 65,536 characters.
+
 ## `Photo not burnt: prepare the photo of place "<id>" again with its blurs`
 
-Code `photo-not-burnt`. The photo's `blurKey` is not the one of the place's
-blurs and of the photo's `kind`, `hfov`, `vfov` and `centerPitch`: one of them
-changed since the photo was prepared, or the key is marked `'stale'` (the editor
-does that when the geometry changes, with or without blurs). Prepare the photo
+Code `photo-not-burnt`. The place has blurs and the photo's `blurKey` is not
+`blurKeyOf(blurs, photo)`: a blur, the `kind`, `hfov`, `vfov` or `centerPitch`
+changed since the photo was prepared. Or the key is marked `'stale'`, which is
+always refused (the editor marks it when the geometry changes, with or without
+blurs). Prepare the photo
 again from the original with the current blurs and geometry, and store what
 `preparePhoto` returns, `blurKey` included.
 
@@ -1094,12 +1131,41 @@ Code `invalid-photo-options`. Leave `widths` out to take `DEFAULT_WIDTHS`.
 
 Code `invalid-photo-options`. Drop the blur, or give it a size.
 
-## `` Canvas missing: install it with `bun add @napi-rs/canvas` to burn blurs in (...) ``
+## `` Canvas missing: install it with `bun add @napi-rs/canvas` to burn blurs in ``
 
 Code `canvas-missing`. The photo has blurs and `@napi-rs/canvas` does not load.
 Install it. In a container, install inside the image, so the native binary
-matches its system; the reason in brackets says what failed. Nothing is
+matches its system. `error.cause` holds what the loader said; log it on the
+server, and do not send it to a client, as it may name a path. Nothing is
 produced, so no clear photo can slip through.
+
+## `Busy: too many photos are waiting to be prepared`
+
+Code `busy`. `preparePhoto` already holds 16 photos, running or waiting, in this
+process. Nothing is wrong with this one. Answer 503 and let the client retry:
+
+```ts
+import { AtriaError } from '@softistx/atria';
+
+export function refusal(error: unknown): Response {
+	if (!(error instanceof AtriaError)) throw error;
+	const { code } = error;
+	if (code !== 'busy') return Response.json({ code }, { status: 422 });
+	return Response.json(
+		{ code },
+		{ status: 503, headers: { 'Retry-After': '30' } },
+	);
+}
+```
+
+The editor offers Retry for an upload refused this way.
+
+## `A link typed in “<place>” is not an address: correct or empty it.`
+
+The editor lists this among what blocks publishing: the text typed as an
+information point's link is not an `http:` or `https:` URL, so the draft does not
+hold it. Correct it, or empty the field. It is the editor's own check:
+`publishIssues` has no code for it.
 
 ## `A photo has at least one variant.`
 

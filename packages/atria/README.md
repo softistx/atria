@@ -185,7 +185,7 @@ Save `draft` yourself: the editor does not. See
 | `parseTour(value)` | unknown data to a `Tour` holding known fields only |
 | `publishIssues(tour, { language, limits })` | errors and warnings, with place and item ids |
 | `toPublicTour(tour, { language, limits })` | the visitor's copy, without blurs |
-| `blurKeyOf` | the key a photo burnt with its blurs and geometry carries |
+| `blurKeyOf(blurs, geometry)` | the key a photo burnt with its blurs and geometry carries |
 | `labelOf(labels, language, fallback)` | the text to show; `''` when none is written |
 | `hasLabel(labels, language?)` | whether a text is written |
 | `directionToPhoto(photo, direction)` | `{ u, v }` on the photo (`v` down), or `null` |
@@ -240,7 +240,11 @@ Types: `PhotoInfo`, `InspectOptions`, `PhotoFormat`, `PreparePhotoOptions`,
 | `maxBlursPerPlace` | 20 |
 
 Pass your own as `limits`. A photo side may not pass 32 767 pixels. Photos are
-JPEG, PNG or WebP. One photo is prepared at a time per process.
+JPEG, PNG or WebP. One photo is prepared at a time per process, and at most 16
+run or wait: the next is refused with `busy`.
+
+`parseTour` also caps what it reads: a label at 5,000 characters, an id or a
+language at 200, a URL at 4,096, a placeholder at 65,536 (raster types only).
 
 ## Traps
 

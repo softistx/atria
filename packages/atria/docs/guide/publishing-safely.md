@@ -82,7 +82,15 @@ export async function upload(
 		return Response.json(await prepare(tourId, originalKey, []));
 	} catch (error) {
 		if (!(error instanceof AtriaError)) throw error;
-		return Response.json({ code: error.code }, { status: 422 });
+		const { code } = error;
+		// Too many photos already wait: nothing is wrong with this one.
+		if (code === 'busy') {
+			return Response.json(
+				{ code },
+				{ status: 503, headers: { 'Retry-After': '30' } },
+			);
+		}
+		return Response.json({ code }, { status: 422 });
 	}
 }
 ```
@@ -94,6 +102,10 @@ not to visitors (see below).
 Bound the upload route. `inspectPhoto` checks `maxPhotoBytes`, but only once
 you hold the bytes, so set a request body limit (for `Bun.serve`,
 `maxRequestBodySize`) and a rate limit.
+
+`preparePhoto` holds at most 16 photos, running or waiting, in one process. The
+next call is refused at once with an `AtriaError` of code `busy`: answer 503 and
+let the client retry. Your `prepare` route can meet it too.
 
 ## When to prepare again
 
@@ -234,9 +246,10 @@ keeps it until it expires.
 Plan for 540 to 675 MB of peak memory to prepare one large sphere at the default
 widths, and about 455 MB with a top width of 4096: see
 [the measurements](server.md#memory-and-time). `preparePhoto` runs one photo at
-a time per process. Calls that wait still hold their bytes, so bound how many
-uploads you accept at once. Run one preparing process per machine, or count the
-figure for each.
+a time per process. Calls that wait still hold their bytes: at most 16 photos
+run or wait, and the next is refused with `busy`. Sixteen large originals still
+take memory, so keep the request body limit and the rate limit. Run one
+preparing process per machine, or count the figure for each.
 
 ## Counting visits
 
@@ -257,6 +270,7 @@ export const Visit = ({ tour }: { tour: PublicTour }) => (
 ```
 
 On the server, accept only ids the published tour holds, and rate-limit the
-route. Without WebGL the viewer shows a gallery: there `place-seen` is sent each
-time a link is followed, and `action-pressed` carries the place the visit
-started on.
+route. Without WebGL the viewer shows a gallery: following a link there makes
+that place the current one, so `place-seen` is sent once per change.
+`action-pressed` carries the place shown, or, from an information point's panel,
+the place of that point.
