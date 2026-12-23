@@ -1,4 +1,4 @@
-import { toRadians } from '../geometry/angles';
+import { toDegrees, toRadians } from '../geometry/angles';
 import type { Direction } from '../types';
 
 /** Where the visitor looks, and how wide: degrees. */
@@ -66,5 +66,28 @@ export function project(
 			point.x <= size.width &&
 			point.y >= 0 &&
 			point.y <= size.height,
+	};
+}
+
+/** The direction under a point of the view: the inverse of `project`. */
+export function unproject(
+	view: View,
+	point: { x: number; y: number },
+	size: Size,
+): Direction {
+	const yaw = toRadians(view.yaw);
+	const pitch = toRadians(view.pitch);
+	const focal = size.height / 2 / Math.tan(toRadians(view.vfov / 2));
+	const x = (point.x - size.width / 2) / focal;
+	const up = (size.height / 2 - point.y) / focal;
+	// The camera looks along -z: undo the pitch, then the yaw.
+	const y = up * Math.cos(pitch) + Math.sin(pitch);
+	const z = up * Math.sin(pitch) - Math.cos(pitch);
+	const worldX = x * Math.cos(yaw) - z * Math.sin(yaw);
+	const worldZ = x * Math.sin(yaw) + z * Math.cos(yaw);
+	const length = Math.hypot(worldX, y, worldZ);
+	return {
+		yaw: toDegrees(Math.atan2(worldX, -worldZ)),
+		pitch: toDegrees(Math.asin(y / length)),
 	};
 }

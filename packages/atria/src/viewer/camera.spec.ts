@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { directionToPhoto, photoToDirection } from '../geometry/projection';
 import type { PhotoGeometry } from '../types';
-import { project, toVector } from './camera';
+import { project, toVector, unproject } from './camera';
 import { photoMesh, surfacePoint } from './mesh';
 
 const size = { width: 800, height: 400 };
@@ -68,6 +68,21 @@ describe('the surface a photo is drawn on', () => {
 			const mesh = photoMesh(photo);
 			expect(mesh.uvs.length / 2).toBe(mesh.positions.length / 3);
 			expect(Math.max(...mesh.indices)).toBe(mesh.positions.length / 3 - 1);
+		}
+	});
+});
+
+describe('unproject', () => {
+	test('finds the direction a point of the view was drawn from', () => {
+		const view = { yaw: 140, pitch: -35, vfov: 60 };
+		for (const direction of [
+			{ yaw: 140, pitch: -35 },
+			{ yaw: 165, pitch: -20 },
+			{ yaw: 118, pitch: -52 },
+		]) {
+			const found = unproject(view, project(view, direction, size), size);
+			expect(found.yaw).toBeCloseTo(direction.yaw, 6);
+			expect(found.pitch).toBeCloseTo(direction.pitch, 6);
 		}
 	});
 });

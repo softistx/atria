@@ -11,6 +11,7 @@ export interface OpenOptions extends BrowserContextOptions {
 	mode?: 'light' | 'dark';
 	/** Takes WebGL away from the page. */
 	noWebgl?: boolean;
+	component?: 'tourviewer' | 'toureditor';
 }
 
 export async function open(
@@ -19,7 +20,12 @@ export async function open(
 	story: string,
 	options: OpenOptions = {},
 ): Promise<Opened> {
-	const { mode = 'light', noWebgl, ...rest } = options;
+	const {
+		mode = 'light',
+		noWebgl,
+		component = 'tourviewer',
+		...rest
+	} = options;
 	const context = await browser.newContext({
 		viewport: { width: 1440, height: 900 },
 		...rest,
@@ -38,9 +44,10 @@ export async function open(
 			} as typeof get;
 		});
 	await page.goto(
-		`${base}/iframe.html?id=atria-tourviewer--${story}&viewMode=story&globals=mode:${mode}`,
+		`${base}/iframe.html?id=atria-${component}--${story}&viewMode=story&globals=mode:${mode}`,
 	);
-	await page.waitForSelector('.atria-viewer', { timeout: 30_000 });
+	const root = component === 'tourviewer' ? '.atria-viewer' : '.atria-editor';
+	await page.waitForSelector(root, { timeout: 30_000 });
 	return { page, problems, close: () => context.close() };
 }
 

@@ -118,8 +118,10 @@ each function that checks.
    aside), a place without an arrow out.
 3. The person confirms that faces and number plates are hidden. The editor
    calls `onPublish` only after that.
-4. The server prepares each photo again from the **private original** with the
-   place's blurs burnt in, and stores the result under a new key.
+4. The server prepares a photo again from the **private original** with the
+   place's blurs burnt in, and stores the result under a new key. The editor
+   asks for it, `prepare(place)`, whenever a place's blurs, kind or fields of
+   view change, so a draft is publishable only once its files are in step.
 5. `toPublicTour(tour, { language, limits })` makes what the visitor's page
    receives, copying known fields only. It throws `photo-not-burnt` when a place
    has blurs and its photo's `blurKey` is not the one of those blurs, so a clear
@@ -177,6 +179,14 @@ plan positions; reorder and remove places with undo; preview as a visitor;
 publish, unpublish and copy the share link through the app's callbacks.
 Forms follow the house rules of `@softistx/material`: its own fields, one text
 field per language, no native control.
+
+- A place's files are made again through `prepare(place)`, once the draft has
+  rested. A change of kind or field of view is written as a `blurKey` that no
+  set of blurs has, so the draft keeps the state across a reload.
+- The preview is `TourViewer` fed with `toPublicTour`, so it opens only on a
+  draft that could be published; otherwise it lists what is missing.
+- Text fields are material's `LocalizedTextFields`, which need no form
+  library, rather than `LocalizedTextFormField`.
 
 ## Errors
 

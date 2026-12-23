@@ -106,6 +106,30 @@ import { TourViewer } from '@softistx/atria/viewer';
 Keyboard and screen reader use, a gallery without WebGL, server rendering and a
 strict CSP: see [the viewer guide](docs/guide/viewer.md).
 
+### `@softistx/atria/editor`
+
+The maker's side. Same needs as the viewer.
+
+```tsx
+import { TourEditor } from '@softistx/atria/editor';
+
+<TourEditor
+	value={draft}
+	onChange={setDraft}
+	upload={upload}
+	prepare={prepare}
+	onPublish={publish}
+/>;
+```
+
+| Export | What it does |
+| --- | --- |
+| `TourEditor` | the controlled editor: photos, arrows, information points, blurs, plan, preview, publish |
+| `editorMessages` | its French and English words |
+
+Types: `TourEditorProps`, `EditorMessages`, `Label`. See
+[the guide](docs/guide/editor.md) for `upload`, `prepare` and publishing.
+
 ## Traps
 
 - `toPublicTour` checks that `blurKey` matches, not the pixels. Only set
