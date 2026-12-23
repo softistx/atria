@@ -4,6 +4,7 @@ import { labelOf } from '../labels';
 import type { PublicTour } from '../types';
 import type { ViewerMessages } from './messages';
 import { Plan, type PlanHandle } from './plan';
+import { Thumbnail } from './thumbnail';
 
 export interface PlacesPanelProps {
 	tour: PublicTour;
@@ -93,7 +94,7 @@ export function PlacesPanel(props: PlacesPanelProps) {
 								aria-current={place.id === placeId ? 'location' : undefined}
 								onClick={() => props.onPlace(place.id)}
 							>
-								<img src={place.photo.variants[0]?.url} alt="" loading="lazy" />
+								<Thumbnail photo={place.photo} alt="" />
 								<span>{labelOf(place.names, language, fallback)}</span>
 							</button>
 						</li>

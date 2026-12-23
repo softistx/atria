@@ -59,7 +59,7 @@ const french: ViewerMessages = {
 	fullScreen: 'Plein écran',
 	exitFullScreen: 'Quitter le plein écran',
 	loading: 'Chargement de la photo',
-	photoFailed: "Cette photo n'a pas pu être chargée.",
+	photoFailed: 'Cette photo n’a pas pu être chargée.',
 	retry: 'Réessayer',
 	gallery: 'Cet appareil ne peut pas afficher la vue à 360°. Voici les lieux.',
 	openLink: 'Ouvrir le lien',

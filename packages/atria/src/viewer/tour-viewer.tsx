@@ -109,6 +109,7 @@ export function TourViewer(props: TourViewerProps) {
 	) => {
 		opener.current = button;
 		setInfo({ placeId, infoId });
+		touched();
 		emit({ type: 'info-opened', placeId, infoId });
 	};
 	const closeInfo = () => {
@@ -219,7 +220,7 @@ export function TourViewer(props: TourViewerProps) {
 									</Button>
 								</div>
 							) : null}
-							{hint && photo.state !== 'failed' ? (
+							{hint && !open && photo.state !== 'failed' ? (
 								<p className="atria-hint">{text.hint}</p>
 							) : null}
 							<Controls
@@ -238,7 +239,10 @@ export function TourViewer(props: TourViewerProps) {
 								language={language}
 								fallback={fallbackLanguage}
 								open={open}
-								onOpen={setOpen}
+								onOpen={(next) => {
+									setOpen(next);
+									if (next) touched();
+								}}
 								onPlace={goTo}
 								planRef={(handle) => {
 									plan.current = handle;

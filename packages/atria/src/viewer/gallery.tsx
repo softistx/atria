@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { labelOf } from '../labels';
 import type { PublicTour } from '../types';
 import { fill, type ViewerMessages } from './messages';
+import { Thumbnail } from './thumbnail';
 
 export interface GalleryProps {
 	tour: PublicTour;
@@ -42,11 +43,7 @@ export function Gallery(props: GalleryProps) {
 						else figures.current.delete(place.id);
 					}}
 				>
-					<img
-						src={place.photo.variants[0]?.url}
-						alt={name(place.id)}
-						loading="lazy"
-					/>
+					<Thumbnail photo={place.photo} alt={name(place.id)} />
 					<figcaption>
 						<h3>{name(place.id)}</h3>
 						<div className="atria-gallery-actions">
