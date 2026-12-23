@@ -1,12 +1,12 @@
 import type { Photo, PhotoKind, PhotoVariant } from '../types';
 import {
 	between,
+	blurKeyText,
 	list,
 	object,
 	pixels,
 	type Reader,
 	refuse,
-	text,
 } from './fields';
 import { dataImageUrl, mediaUrl } from './urls';
 
@@ -68,7 +68,7 @@ export const photo: Reader<Photo> = (value, path) => {
 		);
 	}
 	if (source['blurKey'] !== undefined) {
-		parsed.blurKey = text(source['blurKey'], `${path}.blurKey`);
+		parsed.blurKey = blurKeyText(source['blurKey'], `${path}.blurKey`);
 	}
 	return parsed;
 };

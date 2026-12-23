@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { AtriaError } from '../errors';
+import { blurKeyOf } from '../publish/blur-key';
 import { tour } from '../tour.fixtures';
+import type { Photo } from '../types';
 import { parseTour } from '.';
 
 // biome-ignore lint/suspicious/noExplicitAny: the specs break a tour on purpose
@@ -143,6 +145,21 @@ describe('parseTour caps', () => {
 		);
 		const url = `https://example.org/${'a'.repeat(4100)}`;
 		expect(refused((d) => (d.plan.url = url))).toBe('plan.url');
+	});
+
+	test('takes the blur key of many blurs', () => {
+		const blurs = Array.from({ length: 200 }, (_, index) => ({
+			id: `b${index}`,
+			at: { yaw: index - 100.123456, pitch: -12.345678 },
+			width: 10.123456,
+			height: 12.345678,
+		}));
+		const key = blurKeyOf(blurs, tour().places[0]?.photo as Photo);
+		expect(key.length).toBeGreaterThan(5000);
+		expect(refused((d) => (d.places[0].photo.blurKey = key))).toBe('accepted');
+		expect(
+			refused((d) => (d.places[0].photo.blurKey = 'a'.repeat(65_537))),
+		).toBe('places[0].photo.blurKey');
 	});
 
 	test('takes a small raster placeholder only', () => {

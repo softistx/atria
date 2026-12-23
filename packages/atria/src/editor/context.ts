@@ -13,8 +13,8 @@ export interface EditorContextValue {
 	/** The draft as last changed, ahead of the next render. */
 	latest: { readonly current: Tour };
 	change: (edit: (tour: Tour) => Tour) => void;
-	/** Offers to undo a removal. */
 	linkDrafts: LinkDrafts;
+	/** Offers to undo a removal. */
 	offerUndo: (message: string, undo: (tour: Tour) => Tour) => void;
 }
 
