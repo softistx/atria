@@ -9,6 +9,7 @@
 	"files": [
 		"dist",
 		"docs",
+		"llms-full.txt",
 		"README.md",
 		"package.json",
 		"LICENSE",

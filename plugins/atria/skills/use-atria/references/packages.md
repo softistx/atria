@@ -14,6 +14,7 @@ One entry per package: what it is, its entry points, its peers and the docs its 
 - Shipped docs:
   - `node_modules/@softistx/atria/docs/README.md`: Documentation
   - `node_modules/@softistx/atria/docs/guide/editor.md`: The editor
+  - `node_modules/@softistx/atria/docs/guide/publishing-safely.md`: Publishing safely
   - `node_modules/@softistx/atria/docs/guide/server.md`: Preparing photos on the server
   - `node_modules/@softistx/atria/docs/guide/viewer.md`: Show a tour to visitors
   - `node_modules/@softistx/atria/docs/roadmap.md`: Roadmap

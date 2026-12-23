@@ -6,43 +6,58 @@ open the information points, find a place on the plan or in the list.
 ## Set up
 
 ```sh
-bun add @softistx/atria @softistx/material react react-dom
+bun add @softistx/atria @softistx/material react react-dom tailwindcss tw-animate-css
 ```
 
-Import the styles after material's, and give the viewer a height:
+`@softistx/material` is a restricted package on npm: you need access to it.
+
+Your CSS is built with Tailwind 4. Import atria's styles after material's, tell
+Tailwind to read material's classes (the `@source` path is relative to this
+file), and name the theme on the page:
 
 ```css
+@import "tailwindcss";
 @import "@softistx/material/styles.css";
 @import "@softistx/material/themes/lavande.css";
 @import "@softistx/atria/styles.css";
+@source "./node_modules/@softistx/material/";
 ```
+
+```html
+<html lang="en" data-nxgt-theme="lavande">
+```
+
+The icons come from material. Serve the Font Awesome sprites (for the free set,
+the `sprites` folder of `@fortawesome/fontawesome-free`) and point
+`IconSpritesProvider` at them. Then give the viewer a height:
 
 ```tsx
 import type { PublicTour } from '@softistx/atria';
 import { TourViewer } from '@softistx/atria/viewer';
+import { IconSpritesProvider } from '@softistx/material/components';
 
 export function Visit({ tour }: { tour: PublicTour }) {
 	return (
-		<div style={{ height: '70svh' }}>
-			<TourViewer
-				tour={tour}
-				language="fr"
-				action={{
-					label: 'Candidater',
-					icon: 'paper-plane',
-					onPress: ({ placeId }) => location.assign(`/apply?from=${placeId}`),
-				}}
-				onEvent={(event) => console.log(event.type)}
-			/>
-		</div>
+		<IconSpritesProvider base="/sprites/" edition="free">
+			<div style={{ height: '70svh' }}>
+				<TourViewer
+					tour={tour}
+					language="fr"
+					action={{
+						label: 'Candidater',
+						icon: 'paper-plane',
+						onPress: ({ placeId }) => location.assign(`/apply?from=${placeId}`),
+					}}
+					onEvent={(event) => console.log(event.type)}
+				/>
+			</div>
+		</IconSpritesProvider>
 	);
 }
 ```
 
-`tour` is what `toPublicTour` made: never give visitors the draft.
-
-The icons come from material: serve its Font Awesome sprites and set
-`IconSpritesProvider`, as for any material icon.
+`tour` is what `toPublicTour` made: never give visitors the draft. See
+[publishing safely](publishing-safely.md).
 
 ## Props
 
@@ -50,7 +65,7 @@ The icons come from material: serve its Font Awesome sprites and set
 | --- | --- | --- |
 | `tour` | | the published tour |
 | `language` | material's `I18nProvider`, else `en` | the language of the texts |
-| `fallbackLanguage` | `fr` | used for a tour text `language` lacks |
+| `fallbackLanguage` | `en` | used for a tour text `language` lacks |
 | `messages` | English or French | replaces any text of the interface (`viewerMessages` has both bundles) |
 | `action` | | your button: `{ label, icon?, onPress({ placeId }) }`, shown over the tour and in information points |
 | `onEvent` | | `tour-opened`, `place-seen`, `info-opened`, `action-pressed` |
@@ -81,6 +96,9 @@ zoom. The place's name is announced when it changes. With
 The viewer shows the places as pictures, with the same information points and
 links. It does the same when the graphics context is lost, and returns to the
 360° view when it comes back.
+
+In the gallery, `place-seen` is sent each time a link is followed, and the
+action button reports the place the visit started on.
 
 ## Server rendering
 

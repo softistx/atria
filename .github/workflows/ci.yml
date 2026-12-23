@@ -43,6 +43,8 @@ jobs:
         run: |
           bun run plugins:index
           git diff --exit-code -- plugins
+      - name: llms-full.txt is current
+        run: bun run llms --check
       - name: Select the affected packages
         run: bun scripts/affected.ts --since="origin/$BASE" --github-output
         id: affected

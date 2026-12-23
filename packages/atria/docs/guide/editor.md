@@ -5,23 +5,29 @@ arrows, information points and blurs, set the starting view and the plan,
 preview and publish.
 
 It needs `@softistx/material`, React and `@softistx/atria/styles.css`, under
-material's providers (theme and icon sprites).
+material's providers (theme and icon sprites): the setup is
+[the viewer's](viewer.md#set-up).
 
 ```tsx
-import { blurKeyOf, type Photo, type Tour } from '@softistx/atria';
+import type { Photo, Place, Tour } from '@softistx/atria';
 import { TourEditor } from '@softistx/atria/editor';
 import { useState } from 'react';
 
-function Visit({ initial }: { initial: Tour }) {
+// Your calls to your server.
+declare const api: {
+	addPhoto(file: File): Promise<Photo>;
+	preparePhoto(place: Place): Promise<Photo>;
+	publish(tour: Tour): Promise<void>;
+};
+
+export function Edit({ initial }: { initial: Tour }) {
 	const [draft, setDraft] = useState(initial);
 	return (
 		<TourEditor
 			value={draft}
 			onChange={setDraft}
-			upload={(file): Promise<Photo> => api.addPhoto(file)}
-			prepare={(place): Promise<Photo> =>
-				api.preparePhoto(place.photo, place.blurs)
-			}
+			upload={(file) => api.addPhoto(file)}
+			prepare={(place) => api.preparePhoto(place)}
 			onPublish={(tour) => api.publish(tour)}
 		/>
 	);
@@ -59,28 +65,51 @@ listed with its reason, and the others go on. Reject with an `AtriaError` (or an
 error with its `code`: `photo-too-large`, `unsupported-photo`,
 `damaged-photo`) and the editor words it; any other error offers Retry.
 
-`upload` answers a photo made from the private original, with no blur:
+`upload` answers a `Photo` made from the private original, with no blur: the
+geometry, the `variants` with their URLs, the `placeholder` and the `blurKey`
+that `preparePhoto` returned. [Publishing safely](publishing-safely.md) shows
+the server side. The new place is named from the file's name.
 
-```ts
-const { variants, placeholder } = await preparePhoto(original);
+## One editor per tour
+
+The editor keeps state of its own (the selection, uploads, preparations). Key it
+by tour, so that opening another tour starts afresh:
+
+```tsx
+import type { Tour } from '@softistx/atria';
+import { TourEditor, type TourEditorProps } from '@softistx/atria/editor';
+
+type Calls = Pick<TourEditorProps, 'onChange' | 'upload' | 'prepare' | 'onPublish'>;
+
+export const Editor = ({ id, tour, ...calls }: Calls & { id: string; tour: Tour }) => (
+	<TourEditor key={id} value={tour} {...calls} />
+);
 ```
+
+`id` is your app's own id for the tour.
 
 ## Preparing again
 
-A change of blurs, kind or field of view makes a place's published files out of
-date. Once the draft has rested for a moment, the editor calls `prepare(place)`.
+A change of blurs, kind, field of view or `centerPitch` makes a place's
+published files out of date. Once the draft has rested for a moment, the editor calls `prepare(place)`.
 Prepare from the **private original** with `place.blurs` and the place's
-geometry, and answer a photo whose `blurKey` is `blurKeyOf(place.blurs)`:
+geometry, and answer the photo `preparePhoto` made from them, with the
+`blurKey` it returned (it covers both):
 
 ```ts
-const { kind, hfov, vfov, centerPitch } = place.photo;
-const made = await preparePhoto(original, {
-	kind,
-	hfov,
-	vfov,
-	centerPitch,
-	blurs: place.blurs,
-});
+import type { Place } from '@softistx/atria';
+import { preparePhoto } from '@softistx/atria/server';
+
+export function remake(original: Uint8Array, place: Place) {
+	const { kind, hfov, vfov, centerPitch } = place.photo;
+	return preparePhoto(original, {
+		kind,
+		hfov,
+		vfov,
+		centerPitch,
+		blurs: place.blurs,
+	});
+}
 ```
 
 `upload` runs before the place exists, so find the original from the photo, for
@@ -93,12 +122,8 @@ the editor says so and publishing is blocked. The state is in the draft
 Every error `publishIssues` finds, and every photo still sending or preparing,
 blocks publishing and is listed with a button to the place to fix. The person
 must tick that faces and number plates are hidden. `onPublish` receives the
-draft; turn it into the visitor's copy on the server with `toPublicTour`, and do
-not trust the browser's copy:
-
-```ts
-const visitorTour = toPublicTour(parseTour(body), { language });
-```
+draft. Turn it into the visitor's copy on the server, and do not trust the
+browser's photos: follow [publishing safely](publishing-safely.md).
 
 **Preview** shows the draft in the visitor's viewer. It needs a draft that could
 be published; otherwise it lists what is missing.
