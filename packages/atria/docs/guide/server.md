@@ -133,7 +133,16 @@ Peak resident memory of the whole process, for a 12000 × 6000 sphere (JPEG),
 widths 1024, 2048 and the top one, measured in a Linux container
 (`oven/bun:1.5.0`, 2 CPUs, 2 GB, arm64):
 
-MEASUREMENTS
+| Top width | No blur | 5 blurs |
+| --- | --- | --- |
+| 4096 | 309 MB, 1.0 s | 455 MB, 3.0 s |
+| **6144** (default) | 539 MB, 1.1 s | 618 to 674 MB, 5.4 to 6.0 s |
+| 8192 | 641 MB, 3.9 s | 693 MB, 10.5 s |
+
+The largest photo the default limits allow by pixels (11547 × 8660, a flat
+photo, 5 blurs) peaked at 484 MB for a top width of 4096 and 611 MB for 6144.
+Give the process 1 GB at least; if it has less, pass
+`widths: [1024, 2048, 4096]`.
 
 On macOS `Bun.Image` uses the system's own routines, so its files differ a
 little from those made on Linux. Set `Bun.Image.backend = 'bun'` yourself if
