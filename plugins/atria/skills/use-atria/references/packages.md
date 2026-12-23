@@ -13,5 +13,6 @@ One entry per package: what it is, its entry points, its peers and the docs its 
 - Read first: `node_modules/@softistx/atria/README.md` (sections API and Traps)
 - Shipped docs:
   - `node_modules/@softistx/atria/docs/README.md`: Documentation
+  - `node_modules/@softistx/atria/docs/guide/server.md`: Preparing photos on the server
   - `node_modules/@softistx/atria/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/atria/docs/troubleshooting.md`: Troubleshooting

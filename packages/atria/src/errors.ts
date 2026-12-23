@@ -8,7 +8,12 @@ export type AtriaErrorCode =
 	| 'unknown-place'
 	| 'unknown-link'
 	| 'duplicate-id'
-	| 'limit-reached';
+	| 'limit-reached'
+	| 'unsupported-photo'
+	| 'damaged-photo'
+	| 'photo-too-large'
+	| 'invalid-photo-options'
+	| 'canvas-missing';
 
 export interface AtriaErrorOptions {
 	/** Where in the value, as `places[2].links[0].to`. */

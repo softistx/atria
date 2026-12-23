@@ -25,7 +25,7 @@ const variant: Reader<PhotoVariant> = (value, path) => {
 };
 
 /** The fields of view a kind allows. */
-function geometry(
+export function geometry(
 	source: Readonly<Record<string, unknown>>,
 	path: string,
 ): Pick<Photo, 'kind' | 'hfov' | 'vfov' | 'centerPitch'> {
