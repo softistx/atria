@@ -31,8 +31,8 @@ peer range.
 
 ## 3. Apply
 
-Bump the package, then adapt each use the changelog
-names. Keep `@softistx/atria` to one copy in the lockfile.
+Bump the package, then adapt each use the changelog names, with the guides in
+`node_modules/@softistx/atria/docs/`. Keep `@softistx/atria` to one copy in the lockfile.
 
 ## 4. Check
 

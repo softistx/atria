@@ -14,12 +14,13 @@
 		"format": "biome format",
 		"lint": "biome lint",
 		"changeset": "changeset",
-		"changeset:version": "changeset version && bun install --lockfile-only",
+		"changeset:version": "changeset version && bun install --lockfile-only && bun run llms",
 		"changeset:publish": "bun run build && bun run scripts/publish.ts",
 		"verify:artifacts": "bun run scripts/verify-artifacts.ts",
 		"changeset:private": "bun run scripts/check-changesets.ts",
 		"changeset:status": "changeset status --since=origin/develop",
 		"plugins:index": "bun run scripts/plugin-index.ts",
+		"llms": "bun run scripts/llms.ts",
 		"check:public": "bun run scripts/check-public.ts"
 	},
 	"devDependencies": {

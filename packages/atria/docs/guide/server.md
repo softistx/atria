@@ -4,7 +4,8 @@
 receives: turned the right way up, made lighter, the faces pixelated into the
 pixels themselves, and every piece of metadata (GPS included) gone.
 
-It runs on **Bun** (`Bun.Image`). Burning blurs in also needs
+It runs on **Bun** (`Bun.Image`). For the whole path, with the checks a server
+must make, read [publishing safely](publishing-safely.md). Burning blurs in also needs
 `@napi-rs/canvas`, an optional peer:
 
 ```sh
@@ -35,13 +36,16 @@ export async function upload(request: Request): Promise<Response> {
 	const bytes = new Uint8Array(await request.arrayBuffer());
 	try {
 		// Header only: refuses a file too large, cut short or of another type.
-		const info = await inspectPhoto(bytes);
+		await inspectPhoto(bytes);
 		const key = crypto.randomUUID();
 		await originals.put(key, bytes);
-		return Response.json({ key, info });
+		// Remember which original these files come from.
+		return Response.json(await prepare(key, []));
 	} catch (error) {
 		if (!(error instanceof AtriaError)) throw error;
-		return Response.json({ code: error.code }, { status: 422 });
+		// `busy`: too many photos already wait, so the client tries again.
+		const status = error.code === 'busy' ? 503 : 422;
+		return Response.json({ code: error.code }, { status });
 	}
 }
 
@@ -76,12 +80,19 @@ Put a body limit on the upload route too: `preparePhoto` checks
 
 Store the photo `prepare` returns as a whole: its `kind`, `hfov`, `vfov`,
 `centerPitch` and `blurKey` belong together. The blurs are placed with those
-fields of view, so **prepare again when the kind or a field of view changes**,
-not only when a blur does: `blurKey` names the blurs alone, and `toPublicTour`
-cannot see a geometry that moved.
+fields of view, and `blurKey` covers both, so **prepare again when a blur, the
+kind, a field of view or `centerPitch` changes**: `toPublicTour` refuses a photo
+burnt with anything else.
 
 A photo with blurs has clear variants only if you prepare it without them, for
 instance for the editor. Keep those behind your authorization.
+
+## Plan and information images
+
+atria only strips metadata from the photos of places. A plan or an information
+point's image keeps whatever its file holds, GPS position included: re-encode
+those in your app before you store them, so that nothing of the source file's
+metadata is left.
 
 ## `inspectPhoto(bytes, { limits })`
 
@@ -94,6 +105,10 @@ proposal for the geometry:
 | 1.9 to 2.1 | `sphere` | 360 × 180 |
 | above 2.1 | `panorama` | min(340, 55 × ratio) × 55 |
 | below 1.9 | `flat` | 75 × from the shape |
+
+A `sphere` is always 360 × 180 at `centerPitch` 0. A `flat` photo's `hfov` stays
+under 180, and a `panorama` or `flat` photo stays under a pitch of ±90:
+`preparePhoto` refuses other values.
 
 A person can correct it: give `kind`, `hfov`, `vfov` or `centerPitch` to
 `preparePhoto`.
@@ -126,8 +141,10 @@ partly visible. Check the preview.
 
 ## Memory and time
 
-One photo at a time per process: other calls wait their turn. Run one
-preparing process per machine, or count the figures below for each.
+One photo at a time per process: other calls wait their turn. At most 16 photos
+run or wait; the next call is refused at once with an `AtriaError` of code
+`busy`. Answer it with a 503 and a `Retry-After` header. Run one preparing
+process per machine, or count the figures below for each.
 
 Peak resident memory of the whole process, for a 12000 × 6000 sphere (JPEG),
 widths 1024, 2048 and the top one, measured in a Linux container

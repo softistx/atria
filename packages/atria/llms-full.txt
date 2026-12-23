@@ -1,0 +1,1225 @@
+Every page of @softistx/atria in full. Relative links inside a page are relative to the source path printed above it, which is where the page sits in an installed package.
+
+# @softistx/atria — @softistx/atria
+
+Source: node_modules/@softistx/atria/README.md
+
+# @softistx/atria
+
+360° virtual tours for React: a viewer for visitors, an editor for the people
+who make the tour, and server-side photo preparation that pixelates faces into
+the pixels and removes all metadata from the photos of places (not from plan or
+information images: see the traps).
+
+A tour is plain data (places, arrows, information points, a plan). Your app
+stores it and the photos: atria has no storage, no account and no counter.
+
+## Subpaths
+
+| Import | What it holds | Runs on |
+| --- | --- | --- |
+| `@softistx/atria` | the tour's data, rules and edits | anywhere, no DOM |
+| `@softistx/atria/server` | `inspectPhoto`, `preparePhoto` | Bun |
+| `@softistx/atria/viewer` | `TourViewer` | React |
+| `@softistx/atria/editor` | `TourEditor` | React |
+| `@softistx/atria/styles.css` | the viewer's and editor's styles | your CSS |
+
+## Install
+
+```sh
+bun add @softistx/atria
+```
+
+| Subpath | Peers you need |
+| --- | --- |
+| core | none |
+| server | none; `@napi-rs/canvas` (^1.1.0) to burn blurs |
+| viewer, editor | `@softistx/material` (^5.5.0), `react` and `react-dom` (^19.3.0), `@types/react` for TypeScript |
+
+`typescript` (^6.0.3 or ^7.0.0) is also declared as a peer. The server subpath
+uses `Bun.Image`; it is tested with Bun 1.5.0.
+
+```sh
+# server
+bun add @napi-rs/canvas
+# viewer and editor
+bun add @softistx/material react react-dom tailwindcss tw-animate-css
+```
+
+`@softistx/material` is a **restricted package on npm**: installing it needs
+an npm account that has access to it, with its token configured. Without that
+access you can use the core and the server subpaths, not the viewer or the
+editor. Material has peers of its own (`react-router`, `react-hook-form`,
+`@reduxjs/toolkit`, `react-redux`, `@tanstack/react-table`, `react-use`). Bun
+installs them by default.
+
+The viewer and the editor need Tailwind 4, material's styles, a theme and its
+icon sprites: see [the viewer guide](https://github.com/softistx/atria/blob/develop/packages/atria/docs/guide/viewer.md#set-up).
+
+## Core
+
+```ts
+import {
+	type PublicTour,
+	parseTour,
+	publishIssues,
+	toPublicTour,
+} from '@softistx/atria';
+
+export function toVisitorTour(body: unknown): PublicTour {
+	const draft = parseTour(body);
+	for (const issue of publishIssues(draft, { language: 'en' })) {
+		console.log(issue.severity, issue.code, issue.placeId);
+	}
+	// Throws when a photo is not burnt with its blurs and geometry, or on any error.
+	return toPublicTour(draft, { language: 'en' });
+}
+```
+
+On a server, do not trust the photos the browser sends back: see
+[publishing safely](https://github.com/softistx/atria/blob/develop/packages/atria/docs/guide/publishing-safely.md).
+
+The edits never change the tour given, and take ids from you:
+
+```ts
+import { addLink, addReturnLink, type Tour } from '@softistx/atria';
+
+export function linkBothWays(tour: Tour): Tour {
+	const id = crypto.randomUUID();
+	const linked = addLink(tour, 'hall', {
+		id,
+		to: 'library',
+		at: { yaw: 40, pitch: -10 },
+	});
+	// Put behind the other place's start view: let a person check it.
+	return addReturnLink(linked, 'hall', id, { id: crypto.randomUUID() });
+}
+```
+
+## Server
+
+```ts
+import { inspectPhoto, preparePhoto } from '@softistx/atria/server';
+
+const original = await Bun.file('hall.jpg').bytes();
+const info = await inspectPhoto(original); // header only
+console.log(info.kind, info.width, info.height);
+
+const { variants, blurKey } = await preparePhoto(original, {
+	blurs: [{ id: 'face', at: { yaw: 10, pitch: 0 }, width: 8, height: 10 }],
+});
+for (const variant of variants) {
+	await Bun.write(`hall-${variant.width}.webp`, variant.bytes);
+}
+console.log(blurKey); // store it on the photo
+```
+
+[The server guide](https://github.com/softistx/atria/blob/develop/packages/atria/docs/guide/server.md)
+has the options and the memory needed.
+
+## Viewer
+
+```tsx
+import type { PublicTour } from '@softistx/atria';
+import { TourViewer } from '@softistx/atria/viewer';
+import { IconSpritesProvider } from '@softistx/material/components';
+
+export function Visit({ tour }: { tour: PublicTour }) {
+	return (
+		<IconSpritesProvider base="/sprites/" edition="free">
+			<div style={{ height: '70svh' }}>
+				<TourViewer tour={tour} language="en" />
+			</div>
+		</IconSpritesProvider>
+	);
+}
+```
+
+## Editor
+
+```tsx
+import type { Photo, Place, Tour } from '@softistx/atria';
+import { TourEditor } from '@softistx/atria/editor';
+import { useState } from 'react';
+
+async function answer(response: Response): Promise<Photo> {
+	if (response.ok) return (await response.json()) as Photo;
+	const { code } = (await response.json()) as { code: string };
+	throw Object.assign(new Error(code), { code });
+}
+
+const upload = (file: File) =>
+	fetch('/api/photos', { method: 'POST', body: file }).then(answer);
+
+const prepare = ({ photo, blurs }: Place) =>
+	fetch('/api/photos/prepare', {
+		method: 'POST',
+		body: JSON.stringify({ photo, blurs }),
+	}).then(answer);
+
+const publish = async (tour: Tour) => {
+	const response = await fetch('/api/tour', {
+		method: 'PUT',
+		body: JSON.stringify(tour),
+	});
+	if (!response.ok) throw new Error('refused');
+};
+
+export function Edit({ initial }: { initial: Tour }) {
+	const [draft, setDraft] = useState(initial);
+	return (
+		<TourEditor
+			value={draft}
+			onChange={setDraft}
+			upload={upload}
+			prepare={prepare}
+			onPublish={publish}
+		/>
+	);
+}
+```
+
+Save `draft` yourself: the editor does not. See
+[the editor guide](https://github.com/softistx/atria/blob/develop/packages/atria/docs/guide/editor.md).
+
+## API
+
+### `@softistx/atria`
+
+| Export | What it does |
+| --- | --- |
+| `parseTour(value)` | unknown data to a `Tour` holding known fields only |
+| `publishIssues(tour, { language, limits })` | errors and warnings, with place and item ids |
+| `toPublicTour(tour, { language, limits })` | the visitor's copy, without blurs |
+| `blurKeyOf(blurs, geometry)` | the key a photo burnt with its blurs and geometry carries |
+| `labelOf(labels, language, fallback)` | the text to show; `''` when none is written |
+| `hasLabel(labels, language?)` | whether a text is written |
+| `directionToPhoto(photo, direction)` | `{ u, v }` on the photo (`v` down), or `null` |
+| `photoToDirection(photo, point)` | the inverse |
+| `blurRects(photo, blur, widthPx, heightPx)` | the pixel rectangles to pixelate |
+| `viewLimits(photo, { vfov, aspect })` | zoom, turn and tilt limits of a view |
+| `wrapYaw(yaw)` | a yaw within -180..180 |
+| `addPlace`, `removePlace`, `movePlace`, `placeById` | edits of the places |
+| `addLink`, `addReturnLink` | edits of the arrows |
+| `DEFAULT_LIMITS`, `resolveLimits(limits?)` | the limits, and yours over them |
+| `AtriaError` | the package's errors, with a stable `code` |
+
+Types: `Tour`, `PublicTour`, `Place`, `PublicPlace`, `Photo`, `PublicPhoto`,
+`PhotoGeometry`, `PhotoKind`, `PhotoVariant`, `PlaceLink`, `InfoPoint`,
+`BlurArea`, `Plan`, `Label`, `Direction`, `PhotoPoint`, `PixelRect`, `Range`,
+`ViewRequest`, `ViewLimits`, `Limits`, `EditOptions`, `PublishIssue`,
+`PublishIssueCode`, `PublishOptions`, `AtriaErrorCode`, `AtriaErrorOptions`.
+`MIN_VIEW_VFOV` and `MAX_VIEW_VFOV` bound the zoom.
+
+### `@softistx/atria/server`
+
+| Export | What it does |
+| --- | --- |
+| `inspectPhoto(bytes, { limits })` | size, format, kind and fields of view; refuses too large, cut short or unsupported files |
+| `preparePhoto(bytes, options)` | oriented WebP variants and a placeholder, blurs pixelated in, metadata gone |
+| `DEFAULT_WIDTHS` | 1024, 2048, 4096, 6144 |
+
+Types: `PhotoInfo`, `InspectOptions`, `PhotoFormat`, `PreparePhotoOptions`,
+`PreparedPhoto`, `PreparedVariant`, `Limits`, `BlurArea`, `PhotoGeometry`,
+`PhotoKind`.
+
+### `@softistx/atria/viewer`
+
+`TourViewer`, `viewerMessages` (French and English), and the types
+`TourViewerProps`, `TourViewerAction`, `TourViewerEvent`, `ViewerMessages`,
+`ViewerIconName`, `Label`.
+
+### `@softistx/atria/editor`
+
+`TourEditor`, `editorMessages` (French and English), and the types
+`TourEditorProps`, `EditorMessages`, `Label`.
+
+## Limits
+
+| Limit | Default |
+| --- | --- |
+| `maxPlaces` | 30 |
+| `maxPhotoBytes` | 30 MiB |
+| `maxPhotoPixels` | 100 000 000 |
+| `maxInfosPerPlace` | 40 |
+| `maxLinksPerPlace` | 12 |
+| `maxBlursPerPlace` | 20 |
+
+Pass your own as `limits`. A photo side may not pass 32 767 pixels. Photos are
+JPEG, PNG or WebP. One photo is prepared at a time per process, and at most 16
+run or wait: the next is refused with `busy`.
+
+`parseTour` also caps what it reads: a label at 5,000 characters, an id or a
+language at 200, a URL at 4,096, a `blurKey` at 65,536, a placeholder at 65,536
+(raster types only).
+
+## Traps
+
+- `toPublicTour` checks that `blurKey` matches the blurs and the geometry, not
+  the pixels. Only keep the `blurKey` `preparePhoto` returned, with the variants
+  it made.
+- Only place photos are stripped of metadata. Re-encode plan and information
+  images in your app, or their GPS position is published.
+- Give visitors the `toPublicTour` result only, never the draft: its photos
+  may show faces.
+- `parseTour` refuses `null` for an optional field: leave the field out before
+  parsing data that stores `null`.
+- Keep the original private and prepare from it again when the blurs, the kind,
+  a field of view or `centerPitch` change.
+- Pass the same `limits` to `publishIssues` and `toPublicTour`.
+
+## Guides
+
+- [Publishing safely](https://github.com/softistx/atria/blob/develop/packages/atria/docs/guide/publishing-safely.md)
+- [Preparing photos on the server](https://github.com/softistx/atria/blob/develop/packages/atria/docs/guide/server.md)
+- [Showing a tour](https://github.com/softistx/atria/blob/develop/packages/atria/docs/guide/viewer.md)
+- [The editor](https://github.com/softistx/atria/blob/develop/packages/atria/docs/guide/editor.md)
+- [Troubleshooting](https://github.com/softistx/atria/blob/develop/packages/atria/docs/troubleshooting.md)
+- [Roadmap](https://github.com/softistx/atria/blob/develop/packages/atria/docs/roadmap.md)
+
+# @softistx/atria — The editor
+
+Source: node_modules/@softistx/atria/docs/guide/editor.md
+
+# The editor
+
+`TourEditor` lets your users make a tour: send photos, correct their kind, add
+arrows, information points and blurs, set the starting view and the plan,
+preview and publish.
+
+It needs `@softistx/material`, React and `@softistx/atria/styles.css`, under
+material's providers (theme and icon sprites): the setup is
+[the viewer's](viewer.md#set-up).
+
+```tsx
+import type { Photo, Place, Tour } from '@softistx/atria';
+import { TourEditor } from '@softistx/atria/editor';
+import { useState } from 'react';
+
+// Your calls to your server.
+declare const api: {
+	addPhoto(file: File): Promise<Photo>;
+	preparePhoto(place: Place): Promise<Photo>;
+	publish(tour: Tour): Promise<void>;
+};
+
+export function Edit({ initial }: { initial: Tour }) {
+	const [draft, setDraft] = useState(initial);
+	return (
+		<TourEditor
+			value={draft}
+			onChange={setDraft}
+			upload={(file) => api.addPhoto(file)}
+			prepare={(place) => api.preparePhoto(place)}
+			onPublish={(tour) => api.publish(tour)}
+		/>
+	);
+}
+```
+
+The editor is controlled. It holds no copy of the draft and saves nothing: save
+what `onChange` gives you. It calls no network but the photo URLs it shows.
+
+## Props
+
+| Prop | Required | What it does |
+| --- | --- | --- |
+| `value`, `onChange` | yes | the draft `Tour` |
+| `upload(file)` | yes | sends one photo and answers its `Photo` |
+| `prepare(place)` | yes | makes a place's files again, see below |
+| `onPublish(tour)` | yes | puts the tour online |
+| `onUnpublish()` | no | takes it offline; shows the button |
+| `published` | no | `{ url, outdated? }`: the link to share, and whether the draft moved on |
+| `uploadPlan(file)` | no | sends the plan's picture; without it no plan is added |
+| `language` | no | the page's language, the one names must be written in |
+| `textLanguages` | no | the languages the text fields offer (`fr`, `en`) |
+| `messages` | no | your own words over the French and English ones |
+| `limits` | no | yours over `DEFAULT_LIMITS` |
+| `className` | no | on the root |
+
+`published` is yours to keep: set it once `onPublish` resolves, and set
+`outdated` when the draft changes after that.
+
+## Sending photos
+
+Files go to `upload` one at a time. A file over `limits.maxPhotoBytes`, or over
+the number of places left, is refused before it is sent. A rejected upload stays
+listed with its reason, and the others go on. Reject with an `AtriaError` (or any
+error with its `code`: `photo-too-large`, `unsupported-photo`,
+`damaged-photo`) and the editor words it; any other error, `busy` included,
+offers Retry.
+
+`upload` answers a `Photo` made from the private original, with no blur: the
+geometry, the `variants` with their URLs, the `placeholder` and the `blurKey`
+that `preparePhoto` returned. [Publishing safely](publishing-safely.md) shows
+the server side. The new place is named from the file's name.
+
+## One editor per tour
+
+The editor keeps state of its own (the selection, uploads, preparations). Key it
+by tour, so that opening another tour starts afresh:
+
+```tsx
+import type { Tour } from '@softistx/atria';
+import { TourEditor, type TourEditorProps } from '@softistx/atria/editor';
+
+type Calls = Pick<TourEditorProps, 'onChange' | 'upload' | 'prepare' | 'onPublish'>;
+
+export const Editor = ({ id, tour, ...calls }: Calls & { id: string; tour: Tour }) => (
+	<TourEditor key={id} value={tour} {...calls} />
+);
+```
+
+`id` is your app's own id for the tour.
+
+A late answer of `upload`, `uploadPlan` or `prepare` is dropped when the editor
+was unmounted or given another tour meanwhile.
+
+## Preparing again
+
+A change of blurs, kind, field of view or `centerPitch` makes a place's
+published files out of date. Once the draft has rested for a moment, the editor calls `prepare(place)`.
+Prepare from the **private original** with `place.blurs` and the place's
+geometry, and answer the photo `preparePhoto` made from them, with the
+`blurKey` it returned (it covers both):
+
+```ts
+import type { Place } from '@softistx/atria';
+import { preparePhoto } from '@softistx/atria/server';
+
+export function remake(original: Uint8Array, place: Place) {
+	const { kind, hfov, vfov, centerPitch } = place.photo;
+	return preparePhoto(original, {
+		kind,
+		hfov,
+		vfov,
+		centerPitch,
+		blurs: place.blurs,
+	});
+}
+```
+
+`upload` runs before the place exists, so find the original from the photo, for
+instance by its variants' URLs. While a place waits, or when `prepare` rejects,
+the editor says so and publishing is blocked. The state is in the draft
+(`blurKey`), so it holds after a reload.
+
+## Publishing
+
+Every error `publishIssues` finds, and every photo still sending or preparing,
+blocks publishing and is listed with a button to the place to fix. So does a
+link typed in an information point that is not an `http:` or `https:` address:
+the draft does not hold it, and the person corrects or empties it. The person
+must tick that faces and number plates are hidden. `onPublish` receives the
+draft. Turn it into the visitor's copy on the server, and do not trust the
+browser's photos: follow [publishing safely](publishing-safely.md).
+
+**Preview** shows the draft in the visitor's viewer. It needs a draft that could
+be published; otherwise it lists what is missing.
+
+## Keyboard and phone
+
+Every drag has another way. On the photo, a focused arrow, information point or
+blur moves with the arrow keys and is removed with Delete; its panel has move
+buttons and "put at the middle of the view". Places are reordered from their
+menu, and the plan's dot has move buttons. Removals can be undone, the floor
+plan's included: removing it also takes the places off it. The offer to undo
+goes once the app gives the editor another tour. Unpublishing asks first.
+
+Without WebGL the photo cannot be shown; names, texts, order and publishing
+still work.
+
+# @softistx/atria — Publishing safely
+
+Source: node_modules/@softistx/atria/docs/guide/publishing-safely.md
+
+# Publishing safely
+
+The whole path of a photo, from a person's upload to a visitor's screen. The
+rule behind it: **the browser is never trusted**. It holds the draft, so it can
+send back any URL, any `blurKey` and any geometry.
+
+1. Store the original privately.
+2. Inspect it, then prepare the files to show.
+3. Keep, on the server, a record of every set of files you made.
+4. Prepare again when the blurs or the geometry change.
+5. On publish, rebuild the tour from your records and check it.
+6. Serve only the published tour and its files, through your app.
+
+## Upload and prepare
+
+```ts
+import { AtriaError, type BlurArea, type Photo } from '@softistx/atria';
+import {
+	inspectPhoto,
+	type PreparePhotoOptions,
+	preparePhoto,
+} from '@softistx/atria/server';
+
+/** Your storage. `originals` has no route that serves it. */
+declare const originals: {
+	put(key: string, bytes: Uint8Array): Promise<void>;
+	get(key: string): Promise<Uint8Array>;
+};
+declare const files: {
+	put(path: string, bytes: Uint8Array): Promise<void>;
+};
+/** One record per set of files made, found again by any of its URLs. */
+declare const records: {
+	add(record: {
+		tourId: string;
+		originalKey: string;
+		photo: Photo;
+	}): Promise<void>;
+};
+
+export type Geometry = Pick<
+	PreparePhotoOptions,
+	'kind' | 'hfov' | 'vfov' | 'centerPitch'
+>;
+
+export async function prepare(
+	tourId: string,
+	originalKey: string,
+	blurs: readonly BlurArea[],
+	geometry: Geometry = {},
+): Promise<Photo> {
+	const made = await preparePhoto(await originals.get(originalKey), {
+		...geometry,
+		blurs,
+	});
+	// A new path each time, so no cache serves the files of the last blurs.
+	const run = crypto.randomUUID();
+	const variants = await Promise.all(
+		made.variants.map(async ({ width, height, bytes }) => {
+			const path = `/media/${tourId}/${run}/${width}.webp`;
+			await files.put(path, bytes);
+			return { width, height, url: path };
+		}),
+	);
+	const { variants: _, ...rest } = made;
+	const photo: Photo = { ...rest, variants };
+	await records.add({ tourId, originalKey, photo });
+	return photo;
+}
+
+export async function upload(
+	tourId: string,
+	request: Request,
+): Promise<Response> {
+	// Check first that this person may edit this tour.
+	const bytes = new Uint8Array(await request.arrayBuffer());
+	try {
+		// Header only: refuses a file too large, cut short or of another type.
+		await inspectPhoto(bytes);
+		const originalKey = crypto.randomUUID();
+		await originals.put(originalKey, bytes);
+		return Response.json(await prepare(tourId, originalKey, []));
+	} catch (error) {
+		if (!(error instanceof AtriaError)) throw error;
+		const { code } = error;
+		// Too many photos already wait: nothing is wrong with this one.
+		if (code === 'busy') {
+			return Response.json(
+				{ code },
+				{ status: 503, headers: { 'Retry-After': '30' } },
+			);
+		}
+		return Response.json({ code }, { status: 422 });
+	}
+}
+```
+
+The answer is a whole `Photo`, which the editor's `upload` expects. A photo
+prepared without blurs shows faces: serve it to the people who edit the tour,
+not to visitors (see below).
+
+Bound the upload route. `inspectPhoto` checks `maxPhotoBytes`, but only once
+you hold the bytes, so set a request body limit (for `Bun.serve`,
+`maxRequestBodySize`) and a rate limit.
+
+`preparePhoto` holds at most 16 photos, running or waiting, in one process. The
+next call is refused at once with an `AtriaError` of code `busy`: answer 503 and
+let the client retry. Your `prepare` route can meet it too.
+
+## When to prepare again
+
+A place's files are out of date when its blurs moved, changed size, were added
+or removed, or when its photo's `kind`, `hfov`, `vfov` or `centerPitch`
+changed, because blurs are placed with those. `blurKey` covers all of it.
+
+The editor calls `prepare(place)` then. Your route finds the original from the
+photo's URL in your records, after checking that the record belongs to a tour
+this person may edit, and calls `prepare` with `place.blurs` and the place's
+geometry. It never takes an original's key from the browser.
+
+## Plan and information images
+
+atria strips metadata from place photos only. A plan or an information point's
+image can carry the GPS position and more: **re-encode it in your app** before
+you store it, serve only that copy, and keep the record that the server side of
+publishing checks (`ownsImage` below).
+
+## Publish
+
+Read the draft with `parseTour`, then **replace every photo by the one you
+recorded**. `toPublicTour` then compares the recorded `blurKey` with the blurs
+and geometry of the tour you give it, so a forged key cannot pass. The geometry
+is compared first, so that a change the person made is not silently replaced by
+your record's.
+
+```ts
+import {
+	AtriaError,
+	type Photo,
+	type Place,
+	parseTour,
+	publishIssues,
+	type PublicTour,
+	type Tour,
+	toPublicTour,
+} from '@softistx/atria';
+
+declare const records: {
+	byUrl(url: string): Promise<{ tourId: string; photo: Photo } | undefined>;
+	/** Plan and information point images this tour was given. */
+	ownsImage(tourId: string, url: string): Promise<boolean>;
+};
+declare const published: {
+	put(tourId: string, tour: PublicTour): Promise<void>;
+	delete(tourId: string): Promise<void>;
+};
+
+class Refused extends Error {}
+
+const geometryOf = ({ kind, hfov, vfov, centerPitch }: Photo) =>
+	[kind, hfov, vfov, centerPitch].join();
+
+async function recorded(tourId: string, place: Place): Promise<Place> {
+	const url = place.photo.variants[0]?.url ?? '';
+	const record = await records.byUrl(url);
+	if (!record || record.tourId !== tourId) throw new Refused('unknown photo');
+	if (geometryOf(record.photo) !== geometryOf(place.photo)) {
+		throw new Refused('prepare the photo again');
+	}
+	return { ...place, photo: record.photo };
+}
+
+async function trusted(tourId: string, body: unknown): Promise<Tour> {
+	const draft = parseTour(body);
+	const images = [
+		draft.plan?.url,
+		...draft.places.flatMap((place) =>
+			place.infos.map((info) => info.image?.url),
+		),
+	];
+	for (const url of images) {
+		if (url && !(await records.ownsImage(tourId, url))) {
+			throw new Refused('unknown image');
+		}
+	}
+	const places = await Promise.all(
+		draft.places.map((place) => recorded(tourId, place)),
+	);
+	return { ...draft, places };
+}
+
+export async function publish(
+	tourId: string,
+	request: Request,
+): Promise<Response> {
+	// Check first that this person may publish this tour.
+	try {
+		const tour = await trusted(tourId, await request.json());
+		const options = { language: 'en' };
+		const warnings = publishIssues(tour, options).filter(
+			(issue) => issue.severity === 'warning',
+		);
+		await published.put(tourId, toPublicTour(tour, options));
+		return Response.json({ warnings });
+	} catch (error) {
+		if (error instanceof Refused) {
+			return Response.json({ code: error.message }, { status: 422 });
+		}
+		if (!(error instanceof AtriaError)) throw error;
+		const { code, path, issues } = error;
+		return Response.json({ code, path, issues }, { status: 422 });
+	}
+}
+
+export async function unpublish(tourId: string): Promise<void> {
+	// Check first that this person may unpublish this tour.
+	await published.delete(tourId);
+}
+```
+
+Store and serve **only the `toPublicTour` result**. It holds no blur and no
+`blurKey`, and only the fields it names, so what a draft gains later stays
+private.
+
+Pass the same `language` and `limits` to `publishIssues` and `toPublicTour`,
+and the same `limits` as the editor.
+
+## Serve the files
+
+Serve photos through your own app, on your own origin, and decide on each
+request:
+
+- a visitor gets a file only if the **published** tour names its URL;
+- a person who may edit the tour also gets its draft's files;
+- an original is never served: no route and no URL leads to it.
+
+This matters because files made before a blur was added still exist, with the
+faces clear. A visitor must not be able to ask for them.
+
+Unpublishing deletes the published tour, so the same check refuses its files.
+Keep cache lifetimes modest: a browser or a proxy that already holds a file
+keeps it until it expires.
+
+## Memory
+
+Plan for 540 to 675 MB of peak memory to prepare one large sphere at the default
+widths, and about 455 MB with a top width of 4096: see
+[the measurements](server.md#memory-and-time). `preparePhoto` runs one photo at
+a time per process. Calls that wait still hold their bytes: at most 16 photos
+run or wait, and the next is refused with `busy`. Sixteen large originals still
+take memory, so keep the request body limit and the rate limit. Run one
+preparing process per machine, or count the figure for each.
+
+## Counting visits
+
+The viewer records nothing and sets no cookie. Its `onEvent` is enough for
+anonymous counters: send the event, add one to a total, keep no visitor id and
+no address.
+
+```tsx
+import type { PublicTour } from '@softistx/atria';
+import { TourViewer, type TourViewerEvent } from '@softistx/atria/viewer';
+
+const count = (event: TourViewerEvent) =>
+	navigator.sendBeacon('/api/visits', JSON.stringify(event));
+
+export const Visit = ({ tour }: { tour: PublicTour }) => (
+	<TourViewer tour={tour} onEvent={count} />
+);
+```
+
+On the server, accept only ids the published tour holds, and rate-limit the
+route. Without WebGL the viewer shows a gallery: following a link there makes
+that place the current one, so `place-seen` is sent once per change.
+`action-pressed` carries the place shown, or, from an information point's panel,
+the place of that point.
+
+# @softistx/atria — Preparing photos on the server
+
+Source: node_modules/@softistx/atria/docs/guide/server.md
+
+# Preparing photos on the server
+
+`@softistx/atria/server` turns an original photo into the files a visitor
+receives: turned the right way up, made lighter, the faces pixelated into the
+pixels themselves, and every piece of metadata (GPS included) gone.
+
+It runs on **Bun** (`Bun.Image`). For the whole path, with the checks a server
+must make, read [publishing safely](publishing-safely.md). Burning blurs in also needs
+`@napi-rs/canvas`, an optional peer:
+
+```sh
+bun add @softistx/atria @napi-rs/canvas
+```
+
+## An upload, then every change of blurs
+
+Keep the **original private**. Inspect it, store it, and prepare it again from
+that original whenever the blurs of its place change.
+
+```ts
+import { AtriaError, type BlurArea, type Photo } from '@softistx/atria';
+import {
+	inspectPhoto,
+	type PreparePhotoOptions,
+	preparePhoto,
+} from '@softistx/atria/server';
+
+// Your own storage: a private bucket and a public one.
+declare const originals: {
+	put(key: string, bytes: Uint8Array): Promise<void>;
+	get(key: string): Promise<Uint8Array>;
+};
+declare function publish(key: string, bytes: Uint8Array): Promise<string>;
+
+export async function upload(request: Request): Promise<Response> {
+	const bytes = new Uint8Array(await request.arrayBuffer());
+	try {
+		// Header only: refuses a file too large, cut short or of another type.
+		await inspectPhoto(bytes);
+		const key = crypto.randomUUID();
+		await originals.put(key, bytes);
+		// Remember which original these files come from.
+		return Response.json(await prepare(key, []));
+	} catch (error) {
+		if (!(error instanceof AtriaError)) throw error;
+		// `busy`: too many photos already wait, so the client tries again.
+		const status = error.code === 'busy' ? 503 : 422;
+		return Response.json({ code: error.code }, { status });
+	}
+}
+
+export async function prepare(
+	key: string,
+	blurs: BlurArea[],
+	choice: Pick<
+		PreparePhotoOptions,
+		'kind' | 'hfov' | 'vfov' | 'centerPitch'
+	> = {},
+): Promise<Photo> {
+	const prepared = await preparePhoto(await originals.get(key), {
+		...choice,
+		blurs,
+	});
+	// A new key each time, so no cache serves the files of the last blurs.
+	const run = crypto.randomUUID();
+	const variants = await Promise.all(
+		prepared.variants.map(async ({ width, height, bytes }) => ({
+			width,
+			height,
+			url: await publish(`${run}/${width}.webp`, bytes),
+		})),
+	);
+	const { variants: _, ...rest } = prepared;
+	return { ...rest, variants };
+}
+```
+
+Put a body limit on the upload route too: `preparePhoto` checks
+`maxPhotoBytes`, but only once you hold the bytes.
+
+Store the photo `prepare` returns as a whole: its `kind`, `hfov`, `vfov`,
+`centerPitch` and `blurKey` belong together. The blurs are placed with those
+fields of view, and `blurKey` covers both, so **prepare again when a blur, the
+kind, a field of view or `centerPitch` changes**: `toPublicTour` refuses a photo
+burnt with anything else.
+
+A photo with blurs has clear variants only if you prepare it without them, for
+instance for the editor. Keep those behind your authorization.
+
+## Plan and information images
+
+atria only strips metadata from the photos of places. A plan or an information
+point's image keeps whatever its file holds, GPS position included: re-encode
+those in your app before you store them, so that nothing of the source file's
+metadata is left.
+
+## `inspectPhoto(bytes, { limits })`
+
+Reads the header: nothing is decoded. It returns `width` and `height` once the
+EXIF orientation is applied, the `format` (`jpeg`, `png` or `webp`), and a
+proposal for the geometry:
+
+| Width ÷ height | `kind` | `hfov` × `vfov` |
+| --- | --- | --- |
+| 1.9 to 2.1 | `sphere` | 360 × 180 |
+| above 2.1 | `panorama` | min(340, 55 × ratio) × 55 |
+| below 1.9 | `flat` | 75 × from the shape |
+
+A `sphere` is always 360 × 180 at `centerPitch` 0. A `flat` photo's `hfov` stays
+under 180, and a `panorama` or `flat` photo stays under a pitch of ±90:
+`preparePhoto` refuses other values.
+
+A person can correct it: give `kind`, `hfov`, `vfov` or `centerPitch` to
+`preparePhoto`.
+
+## `preparePhoto(bytes, options)`
+
+| Option | Default |
+| --- | --- |
+| `blurs` | none |
+| `kind`, `hfov`, `vfov`, `centerPitch` | read from the shape |
+| `widths` | `DEFAULT_WIDTHS`: 1024, 2048, 4096, 6144 |
+| `limits` | `DEFAULT_LIMITS` |
+
+It returns the geometry, the `variants` (smallest first, `width`, `height`,
+`bytes`, `type: 'image/webp'`), a `placeholder` data URL and the `blurKey`.
+
+A photo is never made wider: widths above its own give one variant at its own
+width. No side passes 16 383 pixels, the most a WebP file holds.
+
+## What a blur does
+
+Each area, plus 16 pixels round it, is cut into **at most 8 × 8 cells**, each
+filled with the mean of its pixels (a cell is at least 12 pixels). It is done
+once, on the largest variant; the smaller ones and the placeholder are made
+from that result. The files hold nothing finer than the cells, so no tool can
+bring a face back from them.
+
+It hides what is **inside the area drawn**: a face larger than its blur stays
+partly visible. Check the preview.
+
+## Memory and time
+
+One photo at a time per process: other calls wait their turn. At most 16 photos
+run or wait; the next call is refused at once with an `AtriaError` of code
+`busy`. Answer it with a 503 and a `Retry-After` header. Run one preparing
+process per machine, or count the figures below for each.
+
+Peak resident memory of the whole process, for a 12000 × 6000 sphere (JPEG),
+widths 1024, 2048 and the top one, measured in a Linux container
+(`oven/bun:1.5.0`, 2 CPUs, 2 GB, arm64):
+
+| Top width | No blur | 5 blurs |
+| --- | --- | --- |
+| 4096 | 309 MB, 1.0 s | 455 MB, 3.0 s |
+| **6144** (default) | 539 MB, 1.1 s | 618 to 674 MB, 5.4 to 6.0 s |
+| 8192 | 641 MB, 3.9 s | 693 MB, 10.5 s |
+
+The largest photo the default limits allow by pixels (11547 × 8660, a flat
+photo, 5 blurs) peaked at 484 MB for a top width of 4096 and 611 MB for 6144.
+Give the process 1 GB at least; if it has less, pass
+`widths: [1024, 2048, 4096]`.
+
+On macOS `Bun.Image` uses the system's own routines, so its files differ a
+little from those made on Linux. Set `Bun.Image.backend = 'bun'` yourself if
+you need the same bytes on both; the package leaves that setting alone.
+
+## Limits of the checks
+
+A JPEG, PNG or WebP cut short is refused. A JPEG whose data is damaged in the
+middle may decode with grey blocks instead, which `Bun.Image` does not report.
+
+# @softistx/atria — Show a tour to visitors
+
+Source: node_modules/@softistx/atria/docs/guide/viewer.md
+
+# Show a tour to visitors
+
+`TourViewer` walks a published tour: drag to look around, follow the arrows,
+open the information points, find a place on the plan or in the list.
+
+## Set up
+
+```sh
+bun add @softistx/atria @softistx/material react react-dom tailwindcss tw-animate-css
+```
+
+`@softistx/material` is a restricted package on npm: you need access to it.
+
+Your CSS is built with Tailwind 4. Import atria's styles after material's, tell
+Tailwind to read material's classes (the `@source` path is relative to this
+file), and name the theme on the page:
+
+```css
+@import "tailwindcss";
+@import "@softistx/material/styles.css";
+@import "@softistx/material/themes/lavande.css";
+@import "@softistx/atria/styles.css";
+@source "./node_modules/@softistx/material/";
+```
+
+```html
+<html lang="en" data-nxgt-theme="lavande">
+```
+
+The icons come from material. Serve the Font Awesome sprites (for the free set,
+the `sprites` folder of `@fortawesome/fontawesome-free`) and point
+`IconSpritesProvider` at them. Then give the viewer a height:
+
+```tsx
+import type { PublicTour } from '@softistx/atria';
+import { TourViewer } from '@softistx/atria/viewer';
+import { IconSpritesProvider } from '@softistx/material/components';
+
+export function Visit({ tour }: { tour: PublicTour }) {
+	return (
+		<IconSpritesProvider base="/sprites/" edition="free">
+			<div style={{ height: '70svh' }}>
+				<TourViewer
+					tour={tour}
+					language="fr"
+					action={{
+						label: 'Candidater',
+						icon: 'paper-plane',
+						onPress: ({ placeId }) => location.assign(`/apply?from=${placeId}`),
+					}}
+					onEvent={(event) => console.log(event.type)}
+				/>
+			</div>
+		</IconSpritesProvider>
+	);
+}
+```
+
+`tour` is what `toPublicTour` made: never give visitors the draft. See
+[publishing safely](publishing-safely.md).
+
+## Props
+
+| Prop | Default | What it does |
+| --- | --- | --- |
+| `tour` | | the published tour |
+| `language` | material's `I18nProvider`, else `en` | the language of the texts |
+| `fallbackLanguage` | `en` | used for a tour text `language` lacks |
+| `messages` | English or French | replaces any text of the interface (`viewerMessages` has both bundles) |
+| `action` | | your button: `{ label, icon?, onPress({ placeId }) }`, shown over the tour and in information points |
+| `onEvent` | | `tour-opened`, `place-seen`, `info-opened`, `action-pressed` |
+| `onClose` | | shows a "Leave the tour" button that calls it |
+| `initialPlaceId` | the first place | where the visit starts |
+| `embedded` | `true` | the page keeps scrolling over the viewer |
+| `className` | | on the viewer's root |
+
+The viewer records nothing and sets no cookie: count visits from `onEvent` if
+you want them.
+
+A tour without any place renders nothing: show your own empty state instead.
+
+## In a page or on the whole screen
+
+With `embedded` (the default), a vertical swipe on a phone and the mouse wheel
+scroll the page. Sideways drags turn the view, a pinch or Ctrl/⌘ and the wheel
+zoom. In full screen, or with `embedded={false}`, the viewer takes every
+gesture: use that for a route of its own.
+
+## Keyboard and screen readers
+
+Tab goes through the arrows and information points from left to right, and the
+view turns to the one focused. On the view, the arrow keys turn and `+` and `-`
+zoom. The place's name is announced when it changes. With
+`prefers-reduced-motion`, moves are immediate.
+
+## Devices without WebGL
+
+The viewer shows the places as pictures, with the same information points and
+links. It does the same when the graphics context is lost, and returns to the
+360° view when it comes back.
+
+In the gallery, following a link makes that place the current one: `place-seen`
+is sent once per change, and the action button reports the place shown. An
+action pressed in an information point's panel reports the place of that point.
+
+## Server rendering
+
+The component renders on a server and hydrates without change: it reads
+`window` and loads three.js only once in the browser, in a chunk of its own.
+
+## Photos and Content-Security-Policy
+
+Photos are drawn by WebGL. Serve them from your own origin, or from one that
+answers with CORS headers. The policy needs no `unsafe-*` and no worker:
+
+```
+script-src 'self' 'nonce-…'; style-src 'self' 'nonce-…'; img-src 'self' data:
+```
+
+`data:` in `img-src` is for the photos' placeholders.
+
+# @softistx/atria — Troubleshooting
+
+Source: node_modules/@softistx/atria/docs/troubleshooting.md
+
+# Troubleshooting
+
+One entry per message, with its cause and its fix. Errors from the core and the
+server are an `AtriaError`: branch on its `code`. Its `path` names the value
+when there is one, and `not-publishable` carries `issues`. The other messages
+come from the viewer. The package writes nothing to the console.
+
+## `Invalid tour: <path> must be ...`
+
+Code `invalid-tour`. `parseTour` met a value of the wrong type or out of range;
+`error.path` names it (`places[2].links[0].to`). Fix the value there. Common
+causes: `null` for an optional field (leave it out), a link that is not `http:`
+or `https:`, a photo URL that is neither `http(s)` nor a path starting with a
+single `/`, an empty `variants` list or one not listed smallest first, an id or
+a language used twice.
+
+Values also have a largest size, and the message names it: a label holds at most
+5,000 characters, an id or a language 200, a URL 4,096, a `blurKey` 65,536. A URL holds no space,
+control character or backslash. A placeholder is a `data:image/` URL of a PNG,
+JPEG, WebP, GIF or AVIF, never SVG, of at most 65,536 characters.
+
+## `Photo not burnt: prepare the photo of place "<id>" again with its blurs`
+
+Code `photo-not-burnt`. The place has blurs and the photo's `blurKey` is not
+`blurKeyOf(blurs, photo)`: a blur, the `kind`, `hfov`, `vfov` or `centerPitch`
+changed since the photo was prepared. Or the key is marked `'stale'`, which is
+always refused (the editor marks it when the geometry changes, with or without
+blurs). Prepare the photo
+again from the original with the current blurs and geometry, and store what
+`preparePhoto` returns, `blurKey` included.
+
+## `Tour not publishable: fix <codes>`
+
+Code `not-publishable`. `publishIssues` has errors, given in `error.issues` with
+their place and item ids. The editor shows them. The message lists the codes of
+the errors:
+
+| Code | What to fix |
+| --- | --- |
+| `no-place` | the tour has no place: add one |
+| `no-first-place` | `firstPlaceId` is missing or names no place |
+| `unnamed-place` | a place has no name in the tour's `language` (any language without one) |
+| `untitled-info` | an information point (`itemId`) has no title |
+| `missing-link-target` | an arrow (`itemId`) leads to a place that is not there |
+| `too-many-places` | more places than `maxPlaces` |
+| `too-many-links` | more arrows in a place than `maxLinksPerPlace` |
+| `too-many-infos` | more information points than `maxInfosPerPlace` |
+| `too-many-blurs` | more blurs than `maxBlursPerPlace` |
+
+`publishIssues` also gives two warnings, which never block publishing. They
+exist only with two places or more:
+
+| Code | What it means |
+| --- | --- |
+| `unreachable-place` | no arrow leads to this place (the first place needs none) |
+| `dead-end` | no arrow leaves this place for another |
+
+## `Unknown place: the tour has no place "<id>"`
+
+Code `unknown-place`. An edit named a place that is not in the tour, for
+instance one just removed. Use an id from `tour.places`.
+
+## `Unknown arrow: place "<placeId>" has no arrow "<linkId>"`
+
+Code `unknown-link`. `addReturnLink` needs the id of an arrow of that place.
+
+## `Duplicate id: give the new place another id than "<id>"`
+
+## `Duplicate id: give the new arrow another id than "<id>"`
+
+Code `duplicate-id`. Make ids with `crypto.randomUUID()`.
+
+## `Limit reached: remove a place, a tour holds N places`
+
+## `Limit reached: remove an arrow, a place holds N arrows`
+
+## `Limit reached: remove a blur, a place takes N`
+
+Code `limit-reached`. The tour or place is full: the first two come from the
+edits, the third from `preparePhoto`. Remove an item, or pass higher `limits`
+to the edit or `preparePhoto`, to `publishIssues` and to `toPublicTour`.
+
+## `Unsupported photo: send a JPEG, PNG or WebP file`
+
+Code `unsupported-photo`. `inspectPhoto` or `preparePhoto` got another type:
+SVG, GIF, HEIC, AVIF or no image at all. Convert it first; phones can be set to
+take JPEG.
+
+## `Damaged photo: the file is cut short or does not decode, send it again`
+
+Code `damaged-photo`. An upload stopped half way, or the file is broken. Send it
+again, or export it anew.
+
+## `Photo too large: send at most N bytes`
+
+## `Photo too large: send at most N pixels`
+
+## `Photo too large: send at most 32767 pixels on a side`
+
+Code `photo-too-large`. Over `maxPhotoBytes`, over `maxPhotoPixels`, or a side
+over 32767 pixels, all checked before decoding. Send a smaller file, or pass
+higher `limits` if your server has the memory.
+
+## `Invalid photo options: photo.<field> must be ...`
+
+Code `invalid-photo-options`. `preparePhoto` was given a `kind`, `hfov`, `vfov`
+or `centerPitch` the photo cannot take; `error.path` names it. `hfov` is 1 to
+360 and `vfov` 1 to 180. A sphere is 360 × 180 at `centerPitch` 0. A flat photo
+stays under 180 across. Other photos stay under a pitch of ±90.
+
+## `Invalid photo options: widths must be a non-empty list of whole numbers above 0`
+
+Code `invalid-photo-options`. Leave `widths` out to take `DEFAULT_WIDTHS`.
+
+## `Invalid photo options: a blur needs a width and a height above 0`
+
+Code `invalid-photo-options`. Drop the blur, or give it a size.
+
+## `` Canvas missing: install it with `bun add @napi-rs/canvas` to burn blurs in ``
+
+Code `canvas-missing`. The photo has blurs and `@napi-rs/canvas` does not load.
+Install it. In a container, install inside the image, so the native binary
+matches its system. `error.cause` holds what the loader said; log it on the
+server, and do not send it to a client, as it may name a path. Nothing is
+produced, so no clear photo can slip through.
+
+## `Busy: too many photos are waiting to be prepared`
+
+Code `busy`. `preparePhoto` already holds 16 photos, running or waiting, in this
+process. Nothing is wrong with this one. Answer 503 and let the client retry:
+
+```ts
+import { AtriaError } from '@softistx/atria';
+
+export function refusal(error: unknown): Response {
+	if (!(error instanceof AtriaError)) throw error;
+	const { code } = error;
+	if (code !== 'busy') return Response.json({ code }, { status: 422 });
+	return Response.json(
+		{ code },
+		{ status: 503, headers: { 'Retry-After': '30' } },
+	);
+}
+```
+
+The editor offers Retry for an upload refused this way.
+
+## `A link typed in “<place>” is not an address: correct or empty it.`
+
+The editor lists this among what blocks publishing: the text typed as an
+information point's link is not an `http:` or `https:` URL, so the draft does not
+hold it. Correct it, or empty the field. It is the editor's own check:
+`publishIssues` has no code for it.
+
+## `A photo has at least one variant.`
+
+A `RangeError` from the viewer: a photo has an empty `variants` list. Give it
+the variants `preparePhoto` made. `parseTour` refuses such a photo, so read
+stored data through it.
+
+## `Could not load <url>`
+
+The viewer catches it and shows the next message.
+
+## `This photo could not be loaded.`
+
+The viewer shows this with a Retry button when no variant of a place's photo
+loads. Open the variant's `url` in the browser: a 404, an expired address or a
+missing authorization is the usual cause. From another origin, the answer needs
+`Access-Control-Allow-Origin`, else the browser refuses the image to WebGL.
+
+## `This device cannot show the 360° view. Here are the places.`
+
+The browser gave no WebGL context, or lost it: hardware acceleration is off, the
+device blocks WebGL, or the graphics process restarted. The gallery is the
+intended fallback; the view returns by itself if the context does.
+
+## `The prepared photo does not match its place`
+
+The editor raises and catches this itself, then shows "The photo could not be
+prepared. Publishing waits for it.". Your `prepare(place)` answered a photo
+whose `blurKey` is not the one of the place's blurs and geometry. Answer the
+photo `preparePhoto` made with them, with its `blurKey`.
+
+## `useEditor: outside a TourEditor`
+
+Internal to the editor, which renders its parts itself. If you see it, check that
+one copy of `@softistx/atria` is installed, then report it.
+
+## The viewer is only 24rem high
+
+It fills its parent, and never goes below 24rem. Give the parent a height:
+
+```tsx
+<div style={{ height: '70svh' }}>
+	<TourViewer tour={tour} />
+</div>
+```
+
+## The photo stays grey and the console says `Refused to load the image 'data:...'`
+
+The Content-Security-Policy refuses the photo's placeholder. Add `data:` to
+`img-src`.
+
+## The icons are blank
+
+The viewer draws material's icons: serve the Font Awesome sprites and set
+`IconSpritesProvider`'s `base` to their address.
