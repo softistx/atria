@@ -12,6 +12,7 @@ import { behaviours } from './behaviours';
 import { captures } from './captures';
 import { editor } from './editor';
 import { editorCaptures } from './editor-captures';
+import { placeName } from './place-name';
 import { serveStrict } from './serve';
 import { LAUNCH } from './watch';
 
@@ -26,7 +27,9 @@ const check = (ok: boolean, label: string) => {
 const args = Bun.argv.slice(2);
 const editorOnly = args.includes('--editor');
 const out = args.find((arg) => !arg.startsWith('--'));
-const suites = editorOnly ? [editor] : [behaviours, editor];
+const suites = editorOnly
+	? [editor, placeName]
+	: [behaviours, editor, placeName];
 try {
 	for (const suite of suites)
 		try {
