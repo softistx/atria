@@ -161,6 +161,7 @@ function Walk(props: TourViewerProps) {
 				<div className="atria-top">
 					{onClose ? (
 						<IconButton
+							className="atria-close"
 							variant="tonal"
 							size="lg"
 							aria-label={text.leave}

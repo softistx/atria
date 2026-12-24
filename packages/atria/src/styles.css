@@ -147,7 +147,7 @@
 /* Tonal is see-through: over a photo a control takes an opaque surface. */
 .atria-viewer .atria-controls button,
 .atria-viewer .atria-open-places,
-.atria-viewer .atria-top > button {
+.atria-viewer .atria-top > .atria-close {
 	background: var(--card);
 	color: var(--primary);
 }

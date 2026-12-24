@@ -959,7 +959,7 @@ export function Visit({ tour }: { tour: PublicTour }) {
 | `language` | material's `I18nProvider`, else `en` | the language of the texts |
 | `fallbackLanguage` | `en` | used for a tour text `language` lacks |
 | `messages` | English or French | replaces any text of the interface (`viewerMessages` has both bundles) |
-| `action` | | your button: `{ label, icon?, onPress({ placeId }) }`, shown over the tour and in information points |
+| `action` | | your button: `{ label, icon?, onPress({ placeId }) }`, a filled button, shown over the tour and in information points |
 | `onEvent` | | `tour-opened`, `place-seen`, `info-opened`, `action-pressed` |
 | `onClose` | | shows a "Leave the tour" button that calls it |
 | `initialPlaceId` | the first place | where the visit starts |

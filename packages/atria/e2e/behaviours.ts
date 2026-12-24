@@ -1,4 +1,5 @@
 import type { Browser } from 'playwright-core';
+import { actionLook } from './action';
 import { overlays } from './overlays';
 import { redCentre } from './pixels';
 import { events, open, ready, title } from './story';
@@ -16,6 +17,7 @@ export async function behaviours(
 	await failures(browser, base, check);
 	await embedded(browser, base, check);
 	await overlays(browser, base, check);
+	await actionLook(browser, base, check);
 }
 
 /** The arrow of a direction sits on the pixel the photo has there. */
