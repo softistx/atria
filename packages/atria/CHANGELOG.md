@@ -1,5 +1,20 @@
 # @softistx/atria
 
+## 0.1.1
+
+### Patch Changes
+
+- [#19](https://github.com/softistx/atria/pull/19) [`5c439b5`](https://github.com/softistx/atria/commit/5c439b5c43198a705354af768f02361fa8e48672) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `TourEditor`: an ordinary place name such as « Bibliothèque » now stays on one
+  line in the places column on wide screens, where it was cut inside the word.
+  The thumbnails are a little narrower, and the column a little wider when the
+  editor has the room. A word too
+  long for the column still breaks. No change needed in your app.
+
+- [#18](https://github.com/softistx/atria/pull/18) [`d840070`](https://github.com/softistx/atria/commit/d840070699207b32577edc57273e39676d0c272f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `TourViewer`: the `action` button keeps its filled look. Its icon was invisible
+  in the light theme, because the card surface meant for the see-through controls
+  of the top bar was painted on it too. No change needed in your app, unless you
+  restyled the button to work around it: remove that rule.
+
 ## 0.1.0
 
 ### Minor Changes
