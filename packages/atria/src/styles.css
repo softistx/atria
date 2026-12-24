@@ -670,7 +670,7 @@
 	display: flex;
 	flex: 1;
 	align-items: center;
-	gap: 0.625rem;
+	gap: 0.5rem;
 	min-inline-size: 0;
 	padding: 0.25rem;
 	border: 0;
@@ -684,7 +684,7 @@
 
 .atria-ed-pick .atria-thumbnail {
 	flex: none;
-	inline-size: 3.75rem;
+	inline-size: 3rem;
 	block-size: 2.5rem;
 	border-radius: 0.5rem;
 	object-fit: cover;
@@ -964,7 +964,10 @@
 
 @container atria-editor (min-width: 56rem) {
 	.atria-ed-body {
-		grid-template-columns: 16rem minmax(0, 1fr) 20rem;
+		/* The places gain 1rem once the stage can spare it. */
+		grid-template-columns:
+			clamp(16rem, 100cqi - 40.75rem, 17rem)
+			minmax(0, 1fr) 20rem;
 		grid-template-areas: "places main panel";
 	}
 
