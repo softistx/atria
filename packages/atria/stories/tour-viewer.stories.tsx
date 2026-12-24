@@ -40,6 +40,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Tour: Story = {};
 
+/** Over another page: a close button beside the action. */
+export const Closable: Story = { args: { onClose: () => {} } };
+
 export const Sphere: Story = { args: { initialPlaceId: 'cour' } };
 
 export const Panorama: Story = { args: { tour: tourOf('esplanade', true) } };
