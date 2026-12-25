@@ -85,8 +85,8 @@
 	"devDependencies": {
 		"@fortawesome/fontawesome-free": "^7.3.1",
 		"@napi-rs/canvas": "^1.2.1",
-		"@softistx/material": "^5.5.0",
-		"@storybook/react-vite": "11.0.7",
+		"@softistx/material": "^5.29.1",
+		"@storybook/react-vite": "11.1.0",
 		"@tailwindcss/vite": "^4",
 		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
@@ -95,11 +95,11 @@
 		"playwright-core": "^1.66.1",
 		"react": "^19.3.0",
 		"react-dom": "^19.3.0",
-		"storybook": "11.0.7",
+		"storybook": "11.1.0",
 		"tailwindcss": "^4",
 		"three": "^0.188.0",
 		"tw-animate-css": "^1.5.0",
-		"vite": "^8.4.4"
+		"vite": "^8.4.6"
 	},
 	"peerDependencies": {
 		"@napi-rs/canvas": "^1.1.0",
