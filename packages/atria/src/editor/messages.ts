@@ -252,7 +252,8 @@ const english: EditorMessages = {
 	issueUnreachable: '{name}: no arrow leads here.',
 	issueDeadEnd: '{name}: no arrow leaves it.',
 	issueUnprepared: '{name}: the photo is not ready yet.',
-	issueBadLink: 'A link typed in “{name}” is not an address: correct or empty it.',
+	issueBadLink:
+		'A link typed in “{name}” is not an address: correct or empty it.',
 	issueUploading: 'Photos are still being sent.',
 	issueInvalid: 'The tour holds a value that is refused: {name}',
 	publishTitle: 'Publish the tour',

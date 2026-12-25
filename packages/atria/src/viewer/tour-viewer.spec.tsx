@@ -25,7 +25,10 @@ describe('TourViewer on a server', () => {
 			{ language: 'en', label: 'Lobby' },
 		];
 		const html = renderToString(
-			<TourViewer tour={{ ...tour, places: [{ ...hall, names }] }} language="de" />,
+			<TourViewer
+				tour={{ ...tour, places: [{ ...hall, names }] }}
+				language="de"
+			/>,
 		);
 		expect(html).toContain('Lobby');
 	});

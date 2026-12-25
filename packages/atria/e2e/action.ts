@@ -32,7 +32,9 @@ export async function actionLook(
 				`${mode}, ${state}: the action is filled (${look.filled}), label ${look.label.toFixed(1)}:1, icon ${look.icon.toFixed(1)}:1`,
 			);
 		}
-		const close = await measure(page.getByRole('button', { name: 'Quitter la visite' }));
+		const close = await measure(
+			page.getByRole('button', { name: 'Quitter la visite' }),
+		);
 		check(
 			close.card && close.primaryText,
 			`${mode}: the close button keeps the card surface and primary text`,
@@ -67,11 +69,7 @@ function measure(button: Locator) {
 		const background = getComputedStyle(node).backgroundColor;
 		const contrast = (element: Element) => {
 			const under = paint('white', background);
-			const over = paint(
-				'white',
-				background,
-				getComputedStyle(element).color,
-			);
+			const over = paint('white', background, getComputedStyle(element).color);
 			const [low = 0, high = 0] = [luminance(under), luminance(over)].sort(
 				(a, b) => a - b,
 			);
