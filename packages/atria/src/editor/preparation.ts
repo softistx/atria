@@ -11,7 +11,8 @@ export { STALE_KEY };
 
 export function needsPreparation(place: Place): boolean {
 	const { blurKey } = place.photo;
-	if (place.blurs.length > 0) return blurKey !== blurKeyOf(place.blurs, place.photo);
+	if (place.blurs.length > 0)
+		return blurKey !== blurKeyOf(place.blurs, place.photo);
 	return blurKey !== undefined && blurKey !== 'none';
 }
 

@@ -36,8 +36,7 @@ export function useUploads(options: UploadsOptions) {
 		};
 		const here = chosen.current.get(id) ?? held.current.mark();
 		chosen.current.set(id, here);
-		const drop = () =>
-			settle((all) => all.filter((entry) => entry.id !== id));
+		const drop = () => settle((all) => all.filter((entry) => entry.id !== id));
 		if (!here()) return drop();
 		held.current
 			.upload(file)

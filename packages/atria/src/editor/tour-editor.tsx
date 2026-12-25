@@ -8,7 +8,6 @@ import { addItem } from './add-item';
 import { ChecksDialog } from './checks-dialog';
 import { EditorContext, type EditorContextValue } from './context';
 import { Header } from './header';
-import { rescueFocus } from './rescue-focus';
 import { editorIssues, type IssueTarget } from './issues';
 import { ItemPanel } from './item-panel';
 import {
@@ -24,6 +23,7 @@ import { AddPhotos, PlacesList } from './places-list';
 import { PlanField } from './plan-field';
 import { PreviewDialog } from './preview-dialog';
 import { PublishDialog } from './publish-dialog';
+import { rescueFocus } from './rescue-focus';
 import { ShareDialog } from './share-dialog';
 import { Stage, type StageHandle } from './stage';
 import { Toolbar } from './toolbar';
