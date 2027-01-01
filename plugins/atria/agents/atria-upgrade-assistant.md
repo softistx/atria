@@ -1,12 +1,9 @@
 ---
 name: atria-upgrade-assistant
 description: >-
-  Upgrades an application from one version of @softistx/atria to another:
-  reads the installed and target versions, collects the CHANGELOG entries in
-  between, lists the migrations that apply to this app, applies them, and runs
-  the app's typecheck and the specs it touched. Use when asked to upgrade or
-  bump @softistx/atria, when a Renovate or
-  Dependabot PR bumps one, or when an app broke after a bump.
+  Upgrades an app between @softistx/atria versions and applies CHANGELOG
+  migrations. Use when asked to upgrade or bump @softistx/atria, on a Renovate
+  or Dependabot PR for it, or when an app broke after a bump.
 tools: Read, Grep, Glob, Bash, Write, Edit
 skills:
   - atria:use-atria

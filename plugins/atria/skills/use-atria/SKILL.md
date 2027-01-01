@@ -1,11 +1,9 @@
 ---
 name: use-atria
 description: >-
-  Wire and use @softistx/atria in an application: show a 360° virtual tour,
-  let users build and publish one, and prepare the photos on the server with
-  the faces pixelated for good. This is the index: the package ships the
-  detail. Use when an app depends on @softistx/atria, when it adds a virtual
-  tour, a panorama or a 360° photo, or when an error mentions atria or
+  Wire @softistx/atria 360° virtual tours: viewer, editor, photo preparation
+  with pixelated faces. Use when an app depends on @softistx/atria, adds a
+  virtual tour, panorama or 360° photo, or on an error mentioning atria or
   AtriaError.
 ---
 
